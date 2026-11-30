@@ -5,7 +5,7 @@ ARG NODE_IMAGE=node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea
 
 FROM ${NODE_IMAGE} AS pruner
 WORKDIR /repo
-RUN npm install --global turbo@2.11.11
+RUN npm install --global turbo@2.11.13
 COPY . .
 RUN turbo prune web --docker
 
