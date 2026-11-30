@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.12.3] - 2026-11-29
+
+### Tooling
+
+- **21:16 — `7dcb3c6` chore(repo): drop the duplicate Renovate range rule** — `engines` and `peerDependencies` ranges now come from `platform-config` v1.0.1.
+
 ## [0.12.2] - 2026-11-29
 
 ### Tooling
