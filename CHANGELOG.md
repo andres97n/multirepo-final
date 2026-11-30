@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Tooling
+
+- **20:48 — `d788d79` build(repo): apply triaged patch and minor dependency updates** — updates triaged from the Renovate dashboard (#7): NestJS 11.2.12, throttler 6.8.0, nestjs-pino 5.3.2, mongoose 9.13.1, Vitest 5.1.2, turbo 2.11.13 (also in the Dockerfiles), lint-staged, types and mongodb-memory-server.
+- **20:48 — `a0d781d` chore(repo): Renovate rules** — PRs target `develop`; `engines` and `peerDependencies` stay as ranges; blocked upgrades are listed in `renovate.json`, each with its reason.
+
+### Security
+
+- **20:48 — `d788d79` deps:** the `minimatch` override moves to 11.0.9.
+
 ## [0.12.1] - 2026-11-28
 
 _M13 closed: AC-M13.5 verified by the [Renovate Dependency Dashboard](https://github.com/andres97n/multirepo-final/issues/7)._
