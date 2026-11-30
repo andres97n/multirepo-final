@@ -4,11 +4,6 @@
   "baseBranchPatterns": ["develop"],
   "packageRules": [
     {
-      "description": "Keep engines and peerDependencies as ranges; the preset's rangeStrategy pin is for installed deps only.",
-      "matchDepTypes": ["engines", "peerDependencies"],
-      "rangeStrategy": "replace"
-    },
-    {
       "description": "Drop once typescript-eslint supports TypeScript 7 (ADR-0001).",
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<6.1.0"
