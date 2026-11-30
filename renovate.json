@@ -1,5 +1,70 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>andres97n/platform-config#v1"],
-  "packageRules": []
+  "baseBranchPatterns": ["develop"],
+  "packageRules": [
+    {
+      "description": "Keep engines and peerDependencies as ranges; the preset's rangeStrategy pin is for installed deps only.",
+      "matchDepTypes": ["engines", "peerDependencies"],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "Drop once typescript-eslint supports TypeScript 7 (ADR-0001).",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "8.73 adds no-unsafe-class-instance-assignment to strictTypeChecked (36 errors on Nest/Mongoose idioms); drop once the rule is fixed or triaged.",
+      "matchPackageNames": ["typescript-eslint"],
+      "allowedVersions": "<8.73.0"
+    },
+    {
+      "description": "Drop once nestjs-zod supports NestJS 12.",
+      "matchPackageNames": [
+        "@nestjs/common",
+        "@nestjs/core",
+        "@nestjs/platform-express",
+        "@nestjs/testing",
+        "@nestjs/swagger"
+      ],
+      "allowedVersions": "<12.0.0"
+    },
+    {
+      "description": "PGlite 0.6 is PostgreSQL 19; drop when compose moves to it.",
+      "matchPackageNames": ["@electric-sql/pglite"],
+      "allowedVersions": "<0.6.0"
+    },
+    {
+      "description": "uuid 12+ is ESM only; drop when the API stops compiling to CommonJS.",
+      "matchPackageNames": ["uuid"],
+      "allowedVersions": "<12.0.0"
+    },
+    {
+      "description": "Node stays on 24; move runtime, images and types together, with an ADR.",
+      "matchPackageNames": ["node", "@types/node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "pnpm 11.29.0 breaks the offline install in the Dockerfiles (ERR_PNPM_NO_OFFLINE_META); retry on a later release with pnpm docker:smoke.",
+      "matchPackageNames": ["pnpm"],
+      "allowedVersions": "<11.29.0"
+    },
+    {
+      "description": "A Postgres major needs a data migration.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "<18"
+    },
+    {
+      "description": "A MongoDB upgrade needs a planned data migration.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mongo"],
+      "allowedVersions": "/^8[.]0/"
+    },
+    {
+      "description": "esbuild here is only the advisory override in pnpm-workspace.yaml; drop with the override.",
+      "matchPackageNames": ["esbuild"],
+      "allowedVersions": "<0.26.0"
+    }
+  ]
 }
