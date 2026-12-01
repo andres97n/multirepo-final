@@ -2,13 +2,13 @@
   "$comment": "Draft baseline from M12 (pnpm docker:smoke). M14 turns these into enforced budgets.",
   "docker": {
     "api": {
-      "baselineBytes": 451516721,
-      "baselineFsKB": 318308,
+      "baselineBytes": 331626354,
+      "baselineFsKB": 255516,
       "targetMB": 250
     },
     "web": {
-      "baselineBytes": 391586271,
-      "baselineFsKB": 260932,
+      "baselineBytes": 271620469,
+      "baselineFsKB": 198080,
       "targetMB": 200
     }
   }

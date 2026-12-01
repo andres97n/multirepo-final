@@ -4,10 +4,10 @@
     {
       "id": "EXC-2026-1",
       "tool": "trivy",
-      "advisories": [],
-      "package": "Debian 13 OS packages of node:24-trixie-slim (util-linux, gzip, libacl1, pam, systemd libs, ncurses, perl-base, zlib1g, libzstd1)",
-      "finding": "51 HIGH CVEs in the runtime base image (see ADR-0012)",
-      "reason": "50 have no upstream fix yet, and the libzstd1 fix arrives with the next base digest. No CRITICAL. The packages are part of the base OS, and the app does not call them directly. HIGH does not block Trivy in CI; this entry records the acceptance.",
+      "advisories": ["CVE-2026-107494", "CVE-2026-124709"],
+      "package": "libssl3t64 (Debian 13 OpenSSL in the distroless runtime base image)",
+      "finding": "2 HIGH CVEs in the distroless runtime base image (see ADR-0014)",
+      "reason": "Both are fix_deferred in Debian with no fixed version yet. No CRITICAL. The package is part of the base OS image. HIGH does not block Trivy in CI; this entry records the acceptance.",
       "owner": "Boilerplate maintainer",
       "expires": "2027-02-25"
     }

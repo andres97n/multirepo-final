@@ -23,6 +23,14 @@ const DEV_DEPS = {
   api: ['vitest', 'typescript', '@nestjs/testing', 'drizzle-kit', 'supertest'],
   web: ['vitest', 'typescript', '@playwright/test'],
 };
+const LEAK_CACHE_DIRS = [
+  '/pnpm',
+  '/root/.cache',
+  '/home/node/.cache',
+  '/home/node/.local/share/pnpm',
+  '/home/nonroot/.cache',
+];
+const LEAK_PMS = ['npm', 'npx', 'pnpm', 'yarn', 'corepack'];
 
 const results = [];
 let childEnv = process.env;
@@ -36,6 +44,8 @@ function run(cmd, args) {
   });
   return { code: r.status ?? -1, out: r.stdout ?? '', err: r.stderr ?? '' };
 }
+
+const NODE_BIN = '/nodejs/bin/node'; // distroless runtime: node is not on PATH, no shell
 
 const compose = (args) => run('docker', [...COMPOSE, ...args]);
 
@@ -75,17 +85,60 @@ function renderEnv(file, overrides) {
     .join('\n');
 }
 
+// Runs inside the distroless image with node only (no shell, no find/sed). Prints one finding per line.
 function leakScript(svc) {
-  const devDeps = DEV_DEPS[svc].map((n) => `[ -e /app/node_modules/${n} ] && echo devdep:${n}`);
-  return [
-    `find /app -name '.env*' 2>/dev/null | sed 's/^/env:/'`,
-    `find /app -name .git -type d 2>/dev/null | sed 's/^/git:/'`,
-    `find /app -path /app/node_modules -prune -o -name '*.ts' ! -name '*.d.ts' -print 2>/dev/null | sed 's/^/ts:/'`,
-    `for d in /pnpm /root/.cache /home/node/.cache /home/node/.local/share/pnpm; do [ -e "$d" ] && echo cache:$d; done`,
-    `for p in npm npx pnpm yarn corepack; do command -v $p > /dev/null && echo pm:$p; done`,
-    ...devDeps,
-  ].join('; ');
+  return `
+const fs = require('node:fs');
+const path = require('node:path');
+const out = [];
+const walk = (dir, tsOk) => {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    const p = path.join(dir, e.name);
+    if (e.name.startsWith('.env')) out.push('env:' + p);
+    if (e.isDirectory()) {
+      if (e.name === '.git') out.push('git:' + p);
+      walk(p, tsOk && p !== '/app/node_modules');
+    } else if (tsOk && e.isFile() && e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) {
+      out.push('ts:' + p);
+    }
+  }
+};
+walk('/app', true);
+for (const d of ${JSON.stringify(LEAK_CACHE_DIRS)}) if (fs.existsSync(d)) out.push('cache:' + d);
+const dirs = [...(process.env.PATH || '').split(path.delimiter).filter(Boolean), '/nodejs/bin'];
+for (const n of ${JSON.stringify(LEAK_PMS)}) {
+  if (dirs.some((d) => fs.existsSync(path.join(d, n)))) out.push('pm:' + n);
 }
+for (const n of ${JSON.stringify(DEV_DEPS[svc])}) {
+  if (fs.existsSync('/app/node_modules/' + n)) out.push('devdep:' + n);
+}
+console.log(out.join('\\n'));
+`;
+}
+
+// Runs inside the distroless image with node only. Prints the size of / in KB, skipping pseudo-filesystems.
+const SIZE_SCRIPT = `
+const fs = require('node:fs');
+const path = require('node:path');
+let total = 0;
+const walk = (p) => {
+  let st;
+  try { st = fs.lstatSync(p); } catch { return; }
+  total += st.blocks !== undefined ? st.blocks * 512 : st.size;
+  if (!st.isDirectory()) return;
+  let names;
+  try { names = fs.readdirSync(p); } catch { return; }
+  for (const n of names) {
+    const c = path.join(p, n);
+    if (c === '/proc' || c === '/sys' || c === '/dev') continue;
+    walk(c);
+  }
+};
+walk('/');
+console.log(Math.round(total / 1024));
+`;
 
 function postgresSteps() {
   const up = compose(['up', '-d', '--wait', 'postgres']);
@@ -98,7 +151,6 @@ function postgresSteps() {
       '--rm',
       '--no-deps',
       'api',
-      'node',
       'dist/infra/database/postgres/migrate.js',
     ]);
     if (migrate.code !== 0)
@@ -179,7 +231,14 @@ async function runChecks(imageIds, services) {
   );
 
   for (const svc of ['api', 'web']) {
-    const uid = compose(['exec', '-T', svc, 'id', '-u']).out.trim();
+    const uid = compose([
+      'exec',
+      '-T',
+      svc,
+      NODE_BIN,
+      '-e',
+      'console.log(process.getuid())',
+    ]).out.trim();
     const imageUser = run('docker', [
       'inspect',
       '-f',
@@ -194,9 +253,12 @@ async function runChecks(imageIds, services) {
   }
 
   for (const svc of ['api', 'web']) {
-    const findings = compose(['exec', '-T', svc, 'sh', '-c', leakScript(svc)])
-      .out.split(/\r?\n/)
-      .filter(Boolean);
+    const leak = compose(['exec', '-T', svc, NODE_BIN, '-e', leakScript(svc)]);
+    // A scan that cannot run must fail the check, not pass as "clean".
+    const findings =
+      leak.code === 0
+        ? leak.out.split(/\r?\n/).filter(Boolean)
+        : [`scan exit ${leak.code}: ${leak.err.trim().slice(0, 200)}`];
     record(
       `NO_LEAKS_${svc.toUpperCase()}`,
       findings.length === 0,
@@ -232,10 +294,10 @@ function sizes(imageIds) {
         'run',
         '--rm',
         '--entrypoint',
-        'sh',
+        NODE_BIN,
         imageIds[svc],
-        '-c',
-        'du -sx / | cut -f1',
+        '-e',
+        SIZE_SCRIPT,
       ]).out.trim(),
     );
     console.log(

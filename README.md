@@ -22,7 +22,7 @@ cp docker/web.env.example docker/web.env   # fill SESSION_SECRET (openssl rand -
 cp docker/mongo.env.example docker/mongo.env       # root + app user passwords; MONGO_URI in api.env uses the app one
 cp docker/postgres.env.example docker/postgres.env # superuser + app role passwords; DATABASE_URL uses the app one
 docker compose up -d --build --wait        # api :3001, web :3000 on 127.0.0.1, all healthy
-docker compose run --rm api node dist/infra/database/postgres/migrate.js   # Postgres only: migrations
+docker compose run --rm api dist/infra/database/postgres/migrate.js        # Postgres only: migrations (entrypoint is node)
 docker compose down                        # add -v to drop the database volume
 pnpm docker:smoke                          # build, start, check health/non-root/leaks/SIGTERM, tear down
 ```
