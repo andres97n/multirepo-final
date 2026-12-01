@@ -8,3 +8,7 @@ coverage
 .recall
 test-results
 playwright-report
+lighthouserc.json
+lighthouserc.mobile.json
+.lighthouseci
+.lhci-reports

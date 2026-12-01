@@ -1,0 +1,12 @@
+[
+  {
+    "route": "/a",
+    "firstLoadUncompressedJsBytes": 1,
+    "firstLoadChunkPaths": ["chunks\\shared.js", "chunks\\a.js", "chunks\\shared.js"]
+  },
+  {
+    "route": "/b",
+    "firstLoadUncompressedJsBytes": 1,
+    "firstLoadChunkPaths": ["chunks\\shared.js", "chunks\\b.js"]
+  }
+]

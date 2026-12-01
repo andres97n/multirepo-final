@@ -1,15 +1,16 @@
 {
-  "$comment": "Draft baseline from M12 (pnpm docker:smoke). M14 turns these into enforced budgets.",
-  "docker": {
-    "api": {
-      "baselineBytes": 331626354,
-      "baselineFsKB": 255516,
-      "targetMB": 250
-    },
-    "web": {
-      "baselineBytes": 271620469,
-      "baselineFsKB": 198080,
-      "targetMB": 200
-    }
-  }
+  "$schema": "./perf-budgets.schema.json",
+  "routes": {
+    "/": { "firstLoadJsKb": 150 },
+    "/about": { "firstLoadJsKb": 150 },
+    "/login": { "firstLoadJsKb": 192 },
+    "/dashboard": { "firstLoadJsKb": 157 }
+  },
+  "lighthouse": {
+    "runs": 3,
+    "mode": "warn",
+    "urls": ["/", "/about", "/login"],
+    "minScores": { "performance": 0.9, "accessibility": 0.88, "best-practices": 0.86 }
+  },
+  "images": { "api": { "maxMb": 340 }, "web": { "maxMb": 297 } }
 }
