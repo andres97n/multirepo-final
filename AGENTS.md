@@ -94,7 +94,8 @@ multirepo-final/
 ├─ scripts/modules.mjs          deterministic prune/apply of modules (used by /scaffold)
 ├─ scripts/live-check/          one-shot checks against real DBs in Docker (lib.sh, api-health.sh)
 ├─ modules.json                 module manifest: paths, deps, env, markers, docs, requires/conflicts
-├─ perf-budgets.json · lighthouserc.json   performance budgets
+├─ perf-budgets.json (+ schema) · lighthouserc{,.mobile}.json   performance budgets; lighthouserc files generated (ADR-0015)
+├─ scripts/perf/                bundle-check · lhci · image-check · budgets · api-latency (pnpm perf:*)
 ├─ compose.dev.yaml · compose.yaml          dev services (mongo, postgres) / prod-like stack (ADR-0012)
 ├─ docker/                      {postgres,mongo}/init (least-privilege app users) · {api,web,mongo,postgres}.env.example for compose.yaml
 ├─ scripts/docker-smoke.mjs     pnpm docker:smoke (build, run, check, tear down)
@@ -112,7 +113,7 @@ multirepo-final/
    ├─ adr/NNNN-*.md             immutable decision records (template: 0000-template.md)
    └─ ARCHITECTURE.md · DEVELOPMENT-RULES.md · FORKING.md
 
-platform-config/   (separate repo, public) Renovate preset + reusable workflows {quality,e2e,security,docker}
+platform-config/   (separate repo, public) Renovate preset + reusable workflows {quality,e2e,security,docker,perf}
 ```
 
 ## Stack
@@ -186,7 +187,7 @@ TanStack Query, next-intl, Redis, OpenTelemetry and API latency smoke tests are 
   - `proxy.ts` protects routes and refreshes tokens.
   - Cookie-authenticated mutations check `Origin` and `Sec-Fetch-Site` against CSRF.
 - **Web security.** Security headers and a tested CSP: nonces on dynamic routes, and a documented, tested strategy for static routes.
-- **Performance.** `perf-budgets.json` sets budgets for first-load JS per route, Lighthouse CI (median of 3 runs) and Docker image size. Each budget comes from a measured baseline.
+- **Performance.** `perf-budgets.json` sets budgets for first-load JS per route, Lighthouse CI (median of 3 runs) and Docker image size. Each budget comes from a measured baseline (`docs/perf/baseline.md`). Budgets can be raised but never removed or zeroed (schema). A module's routes are listed in `modules.json` `perfRoutes` and pruned by `apply`. See ADR-0015.
 - **Supply chain.**
   - Dependencies are pinned exactly, and pnpm `minimumReleaseAge` blocks fresh releases.
   - Install scripts are opt-in.
@@ -210,6 +211,9 @@ pnpm test:coverage       # tests with per-workspace coverage thresholds (what CI
 node scripts/audit-gate.mjs   # pnpm audit + .security/exceptions.json expiry (CI security gate)
 docker compose up -d --build --wait        # prod-like stack (compose.yaml; needs docker/{api,web}.env)
 pnpm docker:smoke        # build + run the stack, check health/non-root/leaks/SIGTERM, tear down (M12)
+pnpm perf:check          # perf-budgets.json schema + lighthouserc files in sync (M14)
+pnpm perf:bundle         # first-load JS per route vs budget (after building web)
+pnpm perf:lhci | perf:images | perf:config write | perf:api   # LHCI · image sizes · regenerate LHCI config · optional api latency
 ```
 
 ## Live verification (real databases in Docker)
@@ -270,7 +274,7 @@ bash scripts/live-check/docker-postgres.sh       # docker:smoke on a copy of the
 | M11 | Module system + skills (`modules.json`) | Done        |
 | M12 | Docker                                  | Done        |
 | M13 | platform-config + CI                    | Done        |
-| M14 | Perf budgets                            | Not started |
+| M14 | Perf budgets                            | Done        |
 | M15 | Docs (ARCHITECTURE, RULES, FORKING)     | Not started |
 | M16 | v1 acceptance                           | Not started |
 

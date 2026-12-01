@@ -56,6 +56,7 @@ jobs:
       commands: |
         pnpm format:check
         pnpm modules:check
+        pnpm perf:check
         pnpm test:scripts
         pnpm lint
         pnpm typecheck
@@ -93,10 +94,21 @@ jobs:
     permissions:
       contents: read
     with:
-      smoke-command: pnpm docker:smoke
+      smoke-command: pnpm docker:smoke && pnpm perf:images
       scan-images: smoke-api smoke-web
-      # Budgets arrive in M14 (perf-budgets.json); until then sizes are only reported.
-      image-budgets-mb: ''
+      # Image budgets come from perf-budgets.json (images.*.maxMb), checked by perf:images.
+
+  perf:
+    uses: andres97n/platform-config/.github/workflows/perf.yml@98d7f3050abd01f98d08c6854a16816effd38b0d # v1.1.0
+    permissions:
+      contents: read
+    with:
+      prepare-command: node scripts/ci-prepare.mjs
+      # Bundle budgets block; LHCI blocks only when perf-budgets.json lighthouse.mode is "error".
+      commands: |
+        pnpm turbo run build --filter=web...
+        pnpm perf:bundle
+        pnpm perf:lhci
 
   matrix-quality:
     needs: changes
@@ -141,7 +153,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, quality, e2e, security, docker, matrix-quality, matrix-e2e]
+    needs: [changes, quality, e2e, security, docker, perf, matrix-quality, matrix-e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

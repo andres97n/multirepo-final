@@ -45,7 +45,8 @@
       "requires": ["group:db"],
       "conflicts": [],
       "packageScripts": { "api": ["seed:admin"] },
-      "packageExports": { "@repo/contracts": ["./auth"] }
+      "packageExports": { "@repo/contracts": ["./auth"] },
+      "perfRoutes": ["/login"]
     }
   ]
 }
