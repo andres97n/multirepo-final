@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-25
-- Supersedes: — / Superseded-by: —
+- Supersedes: — / Superseded-by: [ADR-0014](./0014-distroless-runtime-image.md) (runtime base image only)
 
 The M12 milestone file names this "ADR-0011". That number was already taken by the module manifest ADR, so this decision is ADR-0012.
 
