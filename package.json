@@ -8,7 +8,7 @@
     "pnpm": ">=11"
   },
   "boilerplate": {
-    "version": "0.12.4"
+    "version": "0.13.0"
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -28,10 +28,17 @@
     "modules:apply": "node scripts/modules.mjs apply",
     "modules:list": "node scripts/modules.mjs list",
     "modules:matrix": "node scripts/modules-matrix.mjs",
-    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "perf:check": "node scripts/perf/budgets.mjs check",
+    "perf:config": "node scripts/perf/budgets.mjs",
+    "perf:bundle": "node scripts/perf/bundle-check.mjs",
+    "perf:lhci": "node scripts/perf/lhci.mjs",
+    "perf:images": "node scripts/perf/image-check.mjs",
+    "perf:api": "node scripts/perf/api-latency.mjs",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "prepare": "husky"
   },
   "devDependencies": {
+    "@lhci/cli": "0.16.1",
     "@repo/config-eslint": "workspace:*",
     "eslint": "10.15.0",
     "husky": "9.1.7",

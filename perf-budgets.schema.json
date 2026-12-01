@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "perf-budgets.schema.json",
+  "title": "PerfBudgets",
+  "description": "Performance budgets enforced in CI by scripts/perf/budgets.mjs, bundle-check.mjs, lhci.mjs and image-check.mjs. Sections cannot be removed and values cannot be 0 or null, so checks cannot be disabled through config.",
+  "type": "object",
+  "required": ["routes", "lighthouse", "images"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "routes": {
+      "type": "object",
+      "description": "Representative routes and their first-load client JS budget (gzip KB). Keys start with '/'.",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["firstLoadJsKb"],
+        "additionalProperties": false,
+        "properties": {
+          "firstLoadJsKb": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "lighthouse": {
+      "type": "object",
+      "required": ["runs", "mode", "urls", "minScores"],
+      "additionalProperties": false,
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Lighthouse runs per URL; the median run is asserted."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["warn", "error"],
+          "description": "warn annotates the PR; error fails the job. Desktop only; mobile is always warn."
+        },
+        "urls": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Routes (keys of routes) audited on the desktop preset."
+        },
+        "minScores": {
+          "type": "object",
+          "required": ["performance", "accessibility", "best-practices"],
+          "additionalProperties": false,
+          "properties": {
+            "performance": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "accessibility": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "best-practices": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "required": ["api", "web"],
+      "additionalProperties": false,
+      "properties": {
+        "api": {
+          "type": "object",
+          "required": ["maxMb"],
+          "additionalProperties": false,
+          "properties": {
+            "maxMb": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "web": {
+          "type": "object",
+          "required": ["maxMb"],
+          "additionalProperties": false,
+          "properties": {
+            "maxMb": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

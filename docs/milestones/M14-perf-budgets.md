@@ -2,7 +2,7 @@
 
 | Field      | Value                                                      |
 | ---------- | ---------------------------------------------------------- |
-| Status     | Not started                                                |
+| Status     | Done                                                       |
 | Depends on | [M12](./M12-docker.md), [M13](./M13-platform-config-ci.md) |
 | PRD refs   | NFR-PERF-1, NFR-PERF-2, NFR-PERF-3, NFR-PERF-4             |
 | Axes       | 4 (Quality), 6 (Infra), cross-cutting maintenance          |
@@ -21,21 +21,21 @@ Measurable, per-project performance budgets enforced in CI: first-load client JS
 
 ## Tasks
 
-- [ ] **Baseline first:** build production web, measure first-load JS (gzip) for `/`, `/login` and `/dashboard` (auth) or `/` plus one public page (no-auth); run LHCI 3× on each route; read image sizes from M12. Record in `docs/perf/baseline.md` with date and versions.
-- [ ] `perf-budgets.json` + `perf-budgets.schema.json`:
+- [x] **Baseline first:** build production web, measure first-load JS (gzip) for `/`, `/login` and `/dashboard` (auth) or `/` plus one public page (no-auth); run LHCI 3× on each route; read image sizes from M12. Record in `docs/perf/baseline.md` with date and versions.
+- [x] `perf-budgets.json` + `perf-budgets.schema.json`:
   - `routes: { "/": { firstLoadJsKb: n }, … }` (route list required, at least one).
   - `lighthouse: { runs: 3, mode: "warn"|"error", minScores: { performance, accessibility, best-practices } }`.
   - `images: { api: { maxMb }, web: { maxMb } }`.
   - Budgets = baseline + headroom (10%). The schema forbids removing a section or setting a value to 0 or null.
-- [ ] `scripts/perf/bundle-check.mjs`:
+- [x] `scripts/perf/bundle-check.mjs`:
   - Reads the Next build manifests for the listed routes and computes client JS sent on first load (shared + route chunks, gzip).
   - Does not use the total `.next` size.
   - Prints a table and fails on breach.
-- [ ] `lighthouserc.json`: `numberOfRuns: 3`, `aggregationMethod: median-run`, desktop preset + one mobile run on `/`; assertions generated from `perf-budgets.json` with level `warn` initially.
-- [ ] Image size check in `docker.yml` reads `perf-budgets.json`.
-- [ ] Wire `perf.yml` (platform-config) into the boilerplate CI: bundle check (blocking), LHCI (per `mode`), artifacts uploaded.
-- [ ] Calibration procedure (docs): after N=10 green main runs with low variance, switch `lighthouse.mode` to `error`.
-- [ ] Optional `pnpm perf:api` (autocannon on `/health/live` and login) that prints p50/p95/p99. Not in CI.
+- [x] `lighthouserc.json`: `numberOfRuns: 3`, `aggregationMethod: median-run`, desktop preset + one mobile run on `/`; assertions generated from `perf-budgets.json` with level `warn` initially.
+- [x] Image size check in `docker.yml` reads `perf-budgets.json`.
+- [x] Wire `perf.yml` (platform-config) into the boilerplate CI: bundle check (blocking), LHCI (per `mode`), artifacts uploaded.
+- [x] Calibration procedure (docs): after N=10 green main runs with low variance, switch `lighthouse.mode` to `error`.
+- [x] Optional `pnpm perf:api` (autocannon on `/health/live` and login) that prints p50/p95/p99. Not in CI.
 
 ## Deliverables
 
@@ -77,7 +77,7 @@ pnpm perf:api                   # optional
 
 ## ADRs produced
 
-- ADR-0013 Performance budget policy.
+- ADR-0015 Performance budget policy (numbered 0015: 0013 and 0014 were already taken).
 
 ## Risks & mitigations
 
@@ -86,6 +86,11 @@ pnpm perf:api                   # optional
 | Next manifest format changes between versions | Script isolated with fixture tests; Renovate Next upgrades run perf CI.                |
 | LHCI noise on shared CI runners               | Median of 3, warn mode first, documented calibration; desktop preset reduces variance. |
 | Budgets too tight, causing churn              | 10% headroom over baseline; raise via PR with justification in the description.        |
+
+## Notes
+
+- `perf.yml` lives in platform-config v1.1.0. `pnpm perf:api` uses `fetch` and replaces autocannon (no new dependency).
+- AC-M14.10: local variance is recorded. The CI-runner table in `docs/perf/baseline.md` is filled from the first 10 green `main` runs.
 
 ## Definition of Done
 

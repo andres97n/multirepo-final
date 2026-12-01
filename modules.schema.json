@@ -106,6 +106,12 @@
               "items": { "type": "string" }
             },
             "description": "Subpath exports removed from each workspace's package.json `exports` when the module is pruned. Keys are workspace names."
+          },
+          "perfRoutes": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^/" },
+            "uniqueItems": true,
+            "description": "Routes of perf-budgets.json that exist only for this module. Removed from the budgets (and lighthouse.urls) when the module is pruned; `modules:check` requires them to be budgeted routes."
           }
         }
       }

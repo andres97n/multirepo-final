@@ -164,6 +164,7 @@
       "docs": ["AGENTS.md", "apps/api/AGENTS.md", "apps/web/AGENTS.md"],
       "requires": ["group:db"],
       "conflicts": [],
+      "perfRoutes": ["/login", "/dashboard"],
       "packageScripts": {
         "api": ["seed:admin"]
       },
