@@ -2,6 +2,37 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-01
+
+_M14 closed: performance budgets._
+
+### Tooling
+
+- **21:09 — `2d65f16` feat(perf): add measured performance budgets and checks** — `perf-budgets.json` (+ `perf-budgets.schema.json`) is built from the baseline in `docs/perf/baseline.md` plus 10 % headroom:
+  - First-load JS per route, gzip: `/` 150, `/about` 150, `/login` 192, `/dashboard` 157 KB.
+  - Lighthouse minimum scores: performance 0.9, accessibility 0.88, best-practices 0.86. Mode is `warn`.
+  - Image sizes: api 340, web 297 MB.
+  - The schema rejects missing sections, an empty `routes`, and 0 or `null` values.
+- New scripts:
+  - `pnpm perf:check`: schema check, plus the generated `lighthouserc.json` / `lighthouserc.mobile.json` must be in sync.
+  - `perf:bundle`: per-route gzip first-load JS from Next's `route-bundle-stats.json`.
+  - `perf:lhci`: 3 runs, median; desktop plus mobile on `/`; PR annotations.
+  - `perf:images`, `perf:config write`, and the optional `perf:api` (p50/p95/p99, no dependency).
+- `@lhci/cli` 0.16.1 is a root devDependency. `test:scripts` now also runs `scripts/**`.
+- **21:09 — `0a9b229` ci(repo): add perf job and image budgets from perf-budgets.json:**
+  - New `perf` job on platform-config `perf.yml` v1.1.0: the bundle check blocks, LHCI follows `mode`, and the `perf-reports` artifact is uploaded.
+  - `quality` runs `perf:check`.
+  - `docker` runs `perf:images` after the smoke test.
+
+### Architecture
+
+- **21:09 — `c0b47c4` feat(modules): prune module perf routes and format files on apply:**
+  - Modules declare `perfRoutes` (auth: `/login`, `/dashboard`).
+  - `modules:apply` validates the pruned budgets before writing anything, then prunes those routes from the budgets and the LHCI config. `modules:check` verifies the routes exist.
+  - `apply` runs Prettier on the files it rewrites, or prints `FORMAT PENDING` before `pnpm install`. This fixes `format:check` failing on the rewritten `modules.json`.
+  - The JSON-schema validator moved to `scripts/lib/json-schema.mjs`.
+- **21:09 — `679bb69` docs(adr): add ADR-0015 — performance budget policy:** baseline first, first-load JS per route, LHCI warn → error after calibration, configurable but never disable-able.
+
 ## [0.12.4] - 2026-11-30
 
 ### Security
