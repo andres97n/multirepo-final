@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.12.4] - 2026-11-30
+
+### Security
+
+- **20:12 — `0d59795` fix(docker): run api and web on a distroless runtime image** — the runtime stage of both Dockerfiles moves to `gcr.io/distroless/nodejs24-debian13:nonroot`, pinned by digest. It has no shell, no package manager and no Debian userland, and runs as uid 65532. Trivy goes from 51 HIGH to 2 HIGH (`libssl3t64`, fix deferred in Debian), with 0 CRITICAL. `EXC-2026-1` now covers only those two. Image sizes: api 452 → 332 MB, web 392 → 272 MB (`perf-budgets.json` baselines updated).
+- `pnpm docker:smoke` runs its NON_ROOT, NO_LEAKS and size checks with `/nodejs/bin/node`, using the same leak rules as before. A scan that cannot run now fails the check.
+
+### Architecture
+
+- **20:13 — `6ddb7f2` docs(adr): add ADR-0014 — distroless runtime image** — supersedes the runtime base-image part of ADR-0012. **Breaking for forks:** the image entrypoint is node, so one-off commands pass only the script, e.g. `docker compose run --rm api dist/infra/database/postgres/migrate.js`. `node` is not on `PATH` inside the image.
+
 ## [0.12.3] - 2026-11-29
 
 ### Tooling
