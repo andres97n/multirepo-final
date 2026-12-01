@@ -42,6 +42,7 @@ function makeTempFixture() {
     renameSync(join(dir, ws, 'package.fixture.json'), join(dir, ws, 'package.json'));
   }
   cpSync(join(__dirname, '..', 'modules.schema.json'), join(dir, 'modules.schema.json'));
+  cpSync(join(__dirname, '..', 'perf-budgets.schema.json'), join(dir, 'perf-budgets.schema.json'));
   return dir;
 }
 
@@ -243,6 +244,8 @@ describe('modules.mjs apply', () => {
       assert.equal(code, 0);
       assert.match(stdout, /Selected: db-mongo/);
       assert.match(stdout, /Removed:.*db-postgres.*auth/);
+      // The temp fixture has no node_modules, so Prettier formatting is deferred
+      assert.match(stdout, /FORMAT PENDING/);
 
       // Paths deleted
       assert.ok(!existsSync(join(root, 'api/src/db/postgres')));
@@ -497,3 +500,73 @@ function snapshotTree(root) {
   walk(root, '');
   return entries;
 }
+
+describe('modules.mjs perf-budgets pruning', () => {
+  it('dry-run lists the PRUNE of the removed module routes and writes nothing', () => {
+    const root = makeTempFixture();
+    try {
+      const before = snapshotTree(root);
+      const { stdout, code } = run(root, ['apply', '--db=mongo', '--without=auth', '--dry-run']);
+      assert.equal(code, 0);
+      assert.match(stdout, /PRUNE perf-budgets\.json routes: \/login/);
+      assert.deepEqual(snapshotTree(root), before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('apply removes the route and its lighthouse url, regenerates lighthouserc, and is idempotent', () => {
+    const root = makeTempFixture();
+    try {
+      const { code, stdout } = run(root, ['apply', '--db=mongo', '--without=auth']);
+      assert.equal(code, 0);
+      assert.match(stdout, /PRUNED perf-budgets\.json routes: \/login/);
+
+      const budgets = JSON.parse(readFileSync(join(root, 'perf-budgets.json'), 'utf8'));
+      assert.deepEqual(Object.keys(budgets.routes), ['/']);
+      assert.deepEqual(budgets.lighthouse.urls, ['/']);
+      assert.ok(existsSync(join(root, 'lighthouserc.json')));
+      assert.ok(!readFileSync(join(root, 'lighthouserc.json'), 'utf8').includes('/login'));
+
+      const snapshot = snapshotTree(root);
+      const second = run(root, ['apply', '--db=mongo', '--without=auth']);
+      assert.equal(second.code, 0);
+      assert.ok(!second.stdout.includes('perf-budgets.json'), 'second apply has nothing to prune');
+      assert.deepEqual(snapshotTree(root), snapshot);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('apply refuses invalid pruned budgets before writing any file', () => {
+    const root = makeTempFixture();
+    try {
+      const budgets = JSON.parse(readFileSync(join(root, 'perf-budgets.json'), 'utf8'));
+      budgets.lighthouse.urls = ['/login'];
+      writeFileSync(join(root, 'perf-budgets.json'), JSON.stringify(budgets));
+      const before = snapshotTree(root);
+      const { code, stderr } = run(root, ['apply', '--db=mongo', '--without=auth']);
+      assert.notEqual(code, 0);
+      assert.match(stderr, /perf-budgets/);
+      assert.deepEqual(snapshotTree(root), before);
+      assert.ok(existsSync(join(root, 'api', 'src', 'auth', 'index.ts')));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('check fails when a module perfRoute is not a budgeted route', () => {
+    const root = makeTempFixture();
+    try {
+      const budgets = JSON.parse(readFileSync(join(root, 'perf-budgets.json'), 'utf8'));
+      delete budgets.routes['/login'];
+      budgets.lighthouse.urls = ['/'];
+      writeFileSync(join(root, 'perf-budgets.json'), JSON.stringify(budgets));
+      const { code, stderr } = run(root, ['check']);
+      assert.equal(code, 1);
+      assert.match(stderr, /auth: perfRoutes "\/login" is not a route in perf-budgets\.json/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

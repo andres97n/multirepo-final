@@ -12,10 +12,14 @@
  * Node stdlib only (no npm deps). Designed for M11 of multirepo-final.
  */
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
+
+import { validateSchema } from './lib/json-schema.mjs';
+import { loadBudgets, pruneRoutes, validateBudgets, writeLhciConfigs } from './perf/budgets.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -42,97 +46,6 @@ function loadSchema() {
     throw new Error(`modules:check: schema not found at ${schemaPath}`);
   }
   return JSON.parse(readFileSync(schemaPath, 'utf8'));
-}
-
-// ─── Minimal JSON Schema validation (stdlib only) ────────────────────────────
-
-/**
- * Validates `value` against a JSON Schema draft-07 subset. Throws with a precise
- * message (path + reason) on failure. Covers what modules.schema.json uses:
- * type, enum, required, additionalProperties, properties, items, pattern,
- * minItems, uniqueItems, minLength.
- */
-function validateSchema(value, schema, path = '$') {
-  if (schema.type) {
-    const actual = Array.isArray(value) ? 'array' : typeof value;
-    if (actual !== schema.type) {
-      throw new Error(`schema: ${path} expected type ${schema.type}, got ${actual}`);
-    }
-  }
-  if (schema.enum && !schema.enum.includes(value)) {
-    throw new Error(
-      `schema: ${path} must be one of ${schema.enum.join(', ')}; got ${String(value)}`,
-    );
-  }
-  if (schema.pattern && typeof value === 'string' && !new RegExp(schema.pattern).test(value)) {
-    throw new Error(`schema: ${path} does not match pattern ${String(schema.pattern)}`);
-  }
-  if (
-    typeof schema.minLength === 'number' &&
-    typeof value === 'string' &&
-    value.length < schema.minLength
-  ) {
-    throw new Error(`schema: ${path} must have length >= ${String(schema.minLength)}`);
-  }
-  if (
-    typeof schema.minItems === 'number' &&
-    Array.isArray(value) &&
-    value.length < schema.minItems
-  ) {
-    throw new Error(`schema: ${path} must have >= ${String(schema.minItems)} items`);
-  }
-  if (schema.uniqueItems && Array.isArray(value)) {
-    const seen = new Set();
-    for (const item of value) {
-      const key = JSON.stringify(item);
-      if (seen.has(key)) {
-        throw new Error(`schema: ${path} has duplicate item ${key}`);
-      }
-      seen.add(key);
-    }
-  }
-  if (
-    schema.type === 'object' &&
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value)
-  ) {
-    if (schema.required) {
-      for (const key of schema.required) {
-        if (!Object.hasOwn(value, key)) {
-          throw new Error(`schema: ${path} missing required property "${key}"`);
-        }
-      }
-    }
-    const allowedKeys = schema.properties ? Object.keys(schema.properties) : [];
-    if (schema.additionalProperties === false) {
-      for (const key of Object.keys(value)) {
-        if (!allowedKeys.includes(key)) {
-          throw new Error(`schema: ${path} has unexpected property "${key}"`);
-        }
-      }
-    }
-    if (schema.properties) {
-      for (const [key, propSchema] of Object.entries(schema.properties)) {
-        if (Object.hasOwn(value, key)) {
-          validateSchema(value[key], propSchema, `${path}.${key}`);
-        }
-      }
-    }
-    if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
-      const known = schema.properties ? Object.keys(schema.properties) : [];
-      for (const [key, val] of Object.entries(value)) {
-        if (!known.includes(key)) {
-          validateSchema(val, schema.additionalProperties, `${path}.${key}`);
-        }
-      }
-    }
-  }
-  if (schema.type === 'array' && Array.isArray(value) && schema.items) {
-    for (let i = 0; i < value.length; i++) {
-      validateSchema(value[i], schema.items, `${path}[${String(i)}]`);
-    }
-  }
 }
 
 // ─── Marker helpers ──────────────────────────────────────────────────────────
@@ -388,6 +301,23 @@ function cmdCheck() {
     errors.push(err.message);
   }
 
+  // 8) perf-budgets.json (when present) is valid and covers every module's perfRoutes
+  const perfBudgetsPath = join(REPO_ROOT, 'perf-budgets.json');
+  if (existsSync(perfBudgetsPath)) {
+    try {
+      const budgets = loadBudgets(perfBudgetsPath);
+      for (const mod of manifest.modules) {
+        for (const route of mod.perfRoutes ?? []) {
+          if (!Object.hasOwn(budgets.routes, route)) {
+            errors.push(`${mod.name}: perfRoutes "${route}" is not a route in perf-budgets.json`);
+          }
+        }
+      }
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+
   if (errors.length > 0) {
     process.stderr.write(`modules:check failed with ${String(errors.length)} error(s):\n`);
     for (const e of errors) {
@@ -596,8 +526,29 @@ function cmdApply(argv) {
   const { selected, removed } = resolveSelection(manifest, args.db, args.without);
   validateSelection(manifest, selected);
 
+  // Compute and validate the pruned perf budgets before anything is written, so invalid budgets
+  // cannot leave the tree half-applied.
+  const perfBudgetsPath = join(REPO_ROOT, 'perf-budgets.json');
+  const perfRoutes = manifest.modules
+    .filter((m) => removed.has(m.name))
+    .flatMap((m) => m.perfRoutes ?? []);
+  /** @type {string[]} */
+  let presentRoutes = [];
+  /** @type {ReturnType<typeof pruneRoutes> | null} */
+  let prunedBudgets = null;
+  if (existsSync(perfBudgetsPath) && perfRoutes.length > 0) {
+    const budgets = loadBudgets(perfBudgetsPath);
+    presentRoutes = [...new Set(perfRoutes)].filter((r) => Object.hasOwn(budgets.routes, r));
+    if (presentRoutes.length > 0) {
+      prunedBudgets = pruneRoutes(budgets, presentRoutes);
+      validateBudgets(prunedBudgets, join(REPO_ROOT, 'perf-budgets.schema.json'));
+    }
+  }
+
   /** @type {string[]} */
   const actions = [];
+  /** Files this run rewrote; formatted with Prettier at the end. @type {Set<string>} */
+  const written = new Set();
 
   // Build the set of deleted path prefixes (normalized with trailing slash for dirs)
   const deletedPaths = [];
@@ -666,6 +617,7 @@ function cmdApply(argv) {
         actions.push(`STRIP-MARKERS ${f}`);
       } else {
         writeFileSync(abs, newText);
+        written.add(abs);
         actions.push(`STRIPPED ${f}`);
       }
     }
@@ -686,8 +638,22 @@ function cmdApply(argv) {
     for (const [ws, field, keys] of prunes) {
       const pkgJsonPath = workspacePackageJson(ws);
       if (args.dryRun) actions.push(`PRUNE ${ws} ${field}: ${keys.join(', ')}`);
-      else if (removePackageKeys(pkgJsonPath, field, keys))
+      else if (removePackageKeys(pkgJsonPath, field, keys)) {
+        written.add(pkgJsonPath);
         actions.push(`PRUNED ${ws} ${field}: ${keys.join(', ')}`);
+      }
+    }
+  }
+
+  // 3b) Prune perf-budgets.json routes that only removed modules use, and regenerate lighthouserc
+  if (prunedBudgets) {
+    if (args.dryRun) {
+      actions.push(`PRUNE perf-budgets.json routes: ${presentRoutes.join(', ')}`);
+    } else {
+      writeFileSync(perfBudgetsPath, JSON.stringify(prunedBudgets, null, 2) + '\n');
+      writeLhciConfigs(REPO_ROOT, prunedBudgets);
+      written.add(perfBudgetsPath);
+      actions.push(`PRUNED perf-budgets.json routes: ${presentRoutes.join(', ')}`);
     }
   }
 
@@ -731,8 +697,14 @@ function cmdApply(argv) {
     const currentContent = existsSync(newPath) ? readFileSync(newPath, 'utf8') : '';
     if (newContent !== currentContent) {
       writeFileSync(newPath, newContent);
+      written.add(newPath);
       actions.push(`REWRITTEN modules.json`);
     }
+  }
+
+  // 5) JSON.stringify output is not Prettier-clean (short arrays), so format what this run wrote
+  if (!args.dryRun && written.size > 0) {
+    actions.push(formatWritten([...written]));
   }
 
   // Summary
@@ -742,6 +714,31 @@ function cmdApply(argv) {
   process.stdout.write(`\nActions (${String(actions.length)}):\n`);
   for (const a of actions) {
     process.stdout.write(`  ${a}\n`);
+  }
+}
+
+/**
+ * Runs Prettier once over the files a real apply wrote. Never fails the apply.
+ * @param {string[]} files
+ * @returns {string} action line for the summary
+ */
+function formatWritten(files) {
+  // Run Prettier's JS entry with node: no shell, so paths with spaces and long file lists
+  // are safe on Windows (.cmd shims need a shell and split on spaces).
+  const bin = join(REPO_ROOT, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+  if (!existsSync(bin)) return 'FORMAT PENDING: run pnpm format after pnpm install';
+  try {
+    execFileSync(
+      process.execPath,
+      [bin, '--write', '--ignore-unknown', '--log-level', 'warn', ...files],
+      {
+        cwd: REPO_ROOT,
+        stdio: 'pipe',
+      },
+    );
+    return `FORMATTED ${String(files.length)} files`;
+  } catch {
+    return 'FORMAT FAILED: run pnpm format';
   }
 }
 
