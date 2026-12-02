@@ -55,11 +55,10 @@ export function measureRoutes({ statsPath, webDir, routes }) {
  */
 export function compareBudgets(measured, budgets) {
   return measured.map(({ route, kb }) => {
-    const budget = budgets.routes[route];
-    if (!budget) {
+    if (!Object.hasOwn(budgets.routes, route)) {
       throw new Error(`bundle-check: route "${route}" has no budget in perf-budgets.json`);
     }
-    const budgetKb = budget.firstLoadJsKb;
+    const budgetKb = budgets.routes[route].firstLoadJsKb;
     return {
       route,
       actualKb: kb,
