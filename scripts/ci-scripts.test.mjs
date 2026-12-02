@@ -25,6 +25,10 @@ describe('ci-changes touchesModules', () => {
     assert.equal(touchesModules(['apps/api/src/infra/database/postgres/repo.ts'], manifest), true);
     assert.equal(touchesModules(['apps/api/drizzle.config.ts'], manifest), true);
     assert.equal(touchesModules(['compose.yaml'], manifest), true);
+    assert.equal(touchesModules(['scripts/lib/json-schema.mjs'], manifest), true);
+    assert.equal(touchesModules(['scripts/perf/budgets.mjs'], manifest), true);
+    assert.equal(touchesModules(['perf-budgets.json'], manifest), true);
+    assert.equal(touchesModules(['perf-budgets.schema.json'], manifest), true);
   });
   it('manifest, apply scripts and dependency files trigger the matrix', () => {
     for (const f of [
