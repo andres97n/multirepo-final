@@ -52,7 +52,15 @@ Mobile preset (`/` only, 3 runs):
 
 ## Docker image sizes
 
-MB = bytes / 1e6. Built locally by `pnpm docker:smoke` (M12).
+MB = bytes / 1e6. The budgets come from the CI runner, where `perf:images` blocks. Local sizes (`pnpm docker:smoke`, M12)
+are larger on this machine, so a local `pnpm perf:images` can report OVER; the cause was not investigated.
+
+| Image       | CI MB (`ubuntu-24.04`) | CI run ids (same size in each)        |
+| ----------- | ---------------------: | ------------------------------------- |
+| `smoke-api` |                  219.0 | 46560016300, 46931163374, 46932965940 |
+| `smoke-web` |                  194.4 | 46560016300, 46931163374, 46932965940 |
+
+Local (2026-12-01):
 
 | Image       | Bytes     |    MB |
 | ----------- | --------- | ----: |
@@ -102,5 +110,5 @@ Values committed in `perf-budgets.json`.
 | `lighthouse.minScores.performance`    | 1.00     | 1.00 × 0.9 = 0.90         |   0.90 |
 | `lighthouse.minScores.accessibility`  | 0.98     | 0.98 × 0.9 = 0.882 → 0.88 |   0.88 |
 | `lighthouse.minScores.best-practices` | 0.96     | 0.96 × 0.9 = 0.864 → 0.86 |   0.86 |
-| `images.api.maxMb`                    | 308.5 MB | 308.5 × 1.1 = 339.4 → up  | 340 MB |
-| `images.web.maxMb`                    | 269.8 MB | 269.8 × 1.1 = 296.8 → up  | 297 MB |
+| `images.api.maxMb`                    | 219.0 MB | 219.0 × 1.1 = 240.9 → up  | 241 MB |
+| `images.web.maxMb`                    | 194.4 MB | 194.4 × 1.1 = 213.8 → up  | 214 MB |

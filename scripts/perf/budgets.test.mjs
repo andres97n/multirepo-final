@@ -25,15 +25,31 @@ const SCRIPT = join(here, 'budgets.mjs');
 const REPO_BUDGETS = join(REPO_ROOT, 'perf-budgets.json');
 const REPO_SCHEMA = join(REPO_ROOT, 'perf-budgets.schema.json');
 
-/** @returns {Record<string, unknown>} */
+/**
+ * Fixed values, not the committed file: a project tunes perf-budgets.json without touching tests.
+ * @returns {Record<string, unknown>}
+ */
 function validBudgets() {
-  return JSON.parse(readFileSync(REPO_BUDGETS, 'utf8'));
+  return {
+    routes: {
+      '/': { firstLoadJsKb: 150 },
+      '/about': { firstLoadJsKb: 150 },
+      '/login': { firstLoadJsKb: 192 },
+      '/dashboard': { firstLoadJsKb: 157 },
+    },
+    lighthouse: {
+      runs: 3,
+      mode: 'warn',
+      urls: ['/', '/about', '/login'],
+      minScores: { performance: 0.9, accessibility: 0.88, 'best-practices': 0.86 },
+    },
+    images: { api: { maxMb: 300 }, web: { maxMb: 300 } },
+  };
 }
 
 describe('validateBudgets', () => {
   it('accepts the committed perf-budgets.json', () => {
-    assert.doesNotThrow(() => validateBudgets(validBudgets(), REPO_SCHEMA));
-    assert.equal(loadBudgets(REPO_BUDGETS).routes['/login'].firstLoadJsKb, 192);
+    assert.doesNotThrow(() => loadBudgets(REPO_BUDGETS));
   });
 
   it('loadBudgets validates against the repo schema even without one next to the file', () => {

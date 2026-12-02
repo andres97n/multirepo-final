@@ -1,11 +1,32 @@
 /**
- * Tests for scripts/perf/api-latency.mjs percentile (nearest-rank).
+ * Tests for scripts/perf/api-latency.mjs.
  */
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 
-import { parsePositiveInt, percentile } from './api-latency.mjs';
+import { parsePositiveInt, percentile, runEndpoint } from './api-latency.mjs';
+
+describe('runEndpoint', () => {
+  it('counts failed requests and leaves them out of the latencies', async () => {
+    let n = 0;
+    const server = createServer((_req, res) => {
+      res.statusCode = n++ % 2 === 0 ? 200 : 429;
+      res.end();
+    });
+    await new Promise((done) => server.listen(0, done));
+    try {
+      const url = `http://localhost:${String(server.address().port)}/`;
+      const result = await runEndpoint({ url, durationSec: 0.1, connections: 1 });
+      assert.ok(result.failures > 0);
+      assert.equal(result.latencies.length, result.requests - result.failures);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+    }
+  });
+});
 
 describe('parsePositiveInt', () => {
   it('accepts a positive integer', () => {

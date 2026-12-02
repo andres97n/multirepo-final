@@ -25,5 +25,9 @@ describe('checkImages', () => {
       () => checkImages(budgets, { worker: 'smoke-worker' }, () => 1),
       /no images\.worker budget/,
     );
+    assert.throws(
+      () => checkImages(budgets, { constructor: 'smoke-worker' }, () => 1),
+      /no images\.constructor budget/,
+    );
   });
 });
