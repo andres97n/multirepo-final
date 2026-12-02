@@ -95,4 +95,4 @@ pnpm perf:api                   # optional
 
 ## Definition of Done
 
-All ACs pass, ADR-0013 is merged, the commit is made and the status is set to Done.
+All ACs pass, ADR-0015 is merged, the commit is made and the status is set to Done.
