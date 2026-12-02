@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.13.1] - 2026-12-02
+
+_M14 closeout._
+
+### Security
+
+- **12:00 — `b9fc564` fix(deps): force cross-spawn 7.1.2** — pnpm override for GHSA-ghv9-86vm-4v8m (critical), pulled in by eslint and by argon2's cross-env.
+
+### Tooling
+
+- **12:00 — `a914a3f` fix(perf): validate inputs and skip no-op writes** — `perf:bundle --budgets <file>` no longer needs a schema copy next to the file, `perf:api` rejects invalid `--duration` and `--connections`, and the LHCI files are written only when they change.
+- **12:00 — `c79b355` ci(repo): lint the root scripts folder in `pnpm lint`** — before, only the pre-commit hook linted `scripts/`.
+- **12:00 — `07bc3b6` docs(perf): document CI variance and verified failure paths** — AC-M14.10, AC-M14.3 and AC-M14.4, in `docs/perf/baseline.md`.
+
 ## [0.13.0] - 2026-12-01
 
 _M14 closed: performance budgets._

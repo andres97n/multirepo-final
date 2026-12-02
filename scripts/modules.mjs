@@ -541,7 +541,7 @@ function cmdApply(argv) {
     presentRoutes = [...new Set(perfRoutes)].filter((r) => Object.hasOwn(budgets.routes, r));
     if (presentRoutes.length > 0) {
       prunedBudgets = pruneRoutes(budgets, presentRoutes);
-      validateBudgets(prunedBudgets, join(REPO_ROOT, 'perf-budgets.schema.json'));
+      validateBudgets(prunedBudgets);
     }
   }
 

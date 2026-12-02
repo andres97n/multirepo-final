@@ -63,16 +63,30 @@ MB = bytes / 1e6. Built locally by `pnpm docker:smoke` (M12).
 
 - **Local (this machine):** zero spread across the 3 LHCI runs for every URL and category above
   (min = median = max). Bundle sizes and image sizes are deterministic for a given lockfile.
-- **CI runner (ubuntu-24.04):** to be filled from the first 10 green `main` runs.
+- **CI runner (`ubuntu-24.04`, AC-M14.10):** measured from the `perf-reports` artifacts of 7 CI runs on 2026-12-01 and
+  2026-12-02, with 3 Lighthouse runs per URL in each (21 samples per row).
 
-| Metric                       | Runs | Min | Median | Max | Spread |
-| ---------------------------- | ---: | --: | -----: | --: | -----: |
-| LHCI desktop `/` performance |   10 |   – |      – |   – |      – |
-| LHCI desktop `/login` perf.  |   10 |   – |      – |   – |      – |
-| LHCI mobile `/` performance  |   10 |   – |      – |   – |      – |
+| Performance score | Samples |  Min | Median |  Max | Spread | Largest spread within one CI run (3 runs) |
+| ----------------- | ------: | ---: | -----: | ---: | -----: | ----------------------------------------: |
+| Desktop `/`       |      21 | 0.99 |   1.00 | 1.00 |   0.01 |                                      0.01 |
+| Desktop `/about`  |      21 | 1.00 |   1.00 | 1.00 |   0.00 |                                      0.00 |
+| Desktop `/login`  |      21 | 1.00 |   1.00 | 1.00 |   0.00 |                                      0.00 |
+| Mobile `/`        |      21 | 0.98 |   1.00 | 1.00 |   0.02 |                                      0.02 |
 
-Promotion of `lighthouse.mode` from `warn` to `error` happens only after this table shows low variance
-(see the calibration procedure in [ADR-0015](../adr/0015-performance-budget-policy.md)).
+Accessibility (1.00; 0.98 on `/login`) and best-practices (0.96) did not vary. CI run ids: 46558897616, 46559386545,
+46559392407, 46559519807, 46559533620, 46560016300 (`main`), 46787414211 (`main`; the `perf` job passed, other jobs failed).
+
+This documents the variance; it is not the calibration. `lighthouse.mode` stays `warn` until 10 green `main` runs meet the
+calibration procedure in [ADR-0015](../adr/0015-performance-budget-policy.md). One green `main` run counts so far.
+
+## Verified failure paths
+
+Checked locally on 2026-12-02 with temporary edits, reverted afterwards:
+
+- **AC-M14.3:** a large client module on `/about` fails `perf:bundle` with
+  `/about is 195.1 KB, over its 150 KB budget by 45.1 KB` (exit 1). Without it the check passes.
+- **AC-M14.4:** with a minimum best-practices score of 1, `perf:lhci` prints a `::warning::` line and exits 0 in `warn`
+  mode, and prints an `::error::` line and exits 1 in `error` mode.
 
 ## Budgets derived
 

@@ -8,14 +8,14 @@
     "pnpm": ">=11"
   },
   "boilerplate": {
-    "version": "0.13.0"
+    "version": "0.13.1"
   },
   "scripts": {
     "dev": "turbo run dev",
     "dev:db": "docker compose -f compose.dev.yaml up -d --wait mongo",
     "docker:smoke": "node scripts/docker-smoke.mjs",
     "build": "turbo run build",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint && eslint --max-warnings 0 scripts",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
