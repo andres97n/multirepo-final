@@ -90,7 +90,8 @@ pnpm perf:api                   # optional
 ## Notes
 
 - `perf.yml` lives in platform-config v1.1.0. `pnpm perf:api` uses `fetch` and replaces autocannon (no new dependency).
-- AC-M14.10: local variance is recorded. The CI-runner table in `docs/perf/baseline.md` is filled from the first 10 green `main` runs.
+- AC-M14.10: CI variance is documented in `docs/perf/baseline.md` (7 CI runs, 3 Lighthouse runs each). Promotion is one line in `perf-budgets.json` (`mode`); `pnpm perf:config write` then regenerates the LHCI files. Calibration over 10 green `main` runs comes after the milestone.
+- AC-M14.3 and AC-M14.4 were verified with temporary edits; the results are in `docs/perf/baseline.md`.
 
 ## Definition of Done
 
