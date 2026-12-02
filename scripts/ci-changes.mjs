@@ -22,6 +22,11 @@ const ALWAYS = [
   'modules.json',
   'modules.schema.json',
   'scripts/modules.mjs',
+  // imported or read by modules.mjs
+  'scripts/lib',
+  'scripts/perf/budgets.mjs',
+  'perf-budgets.json',
+  'perf-budgets.schema.json',
   'scripts/combos.mjs',
   'scripts/ci-prepare.mjs',
   'pnpm-lock.yaml',

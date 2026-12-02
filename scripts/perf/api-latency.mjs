@@ -44,15 +44,18 @@ export function parsePositiveInt(value, name) {
 
 /**
  * Runs `connections` concurrent loops of fetch for `durationSec` seconds.
+ * Failed requests (network error or non-2xx) are counted, not timed.
  * @param {{ url: string, method?: string, body?: unknown, durationSec: number, connections: number }} options
  */
-async function runEndpoint({ url, method = 'GET', body, durationSec, connections }) {
+export async function runEndpoint({ url, method = 'GET', body, durationSec, connections }) {
   const end = performance.now() + durationSec * 1000;
   const latencies = [];
+  let requests = 0;
   let failures = 0;
   const loop = async () => {
     while (performance.now() < end) {
       const started = performance.now();
+      requests++;
       try {
         const res = await globalThis.fetch(url, {
           method,
@@ -60,32 +63,34 @@ async function runEndpoint({ url, method = 'GET', body, durationSec, connections
           body: body === undefined ? undefined : JSON.stringify(body),
         });
         await res.arrayBuffer();
-        if (!res.ok) failures++;
+        if (res.ok) latencies.push(performance.now() - started);
+        else failures++;
       } catch {
         failures++;
       }
-      latencies.push(performance.now() - started);
     }
   };
   await Promise.all(Array.from({ length: connections }, loop));
   latencies.sort((a, b) => a - b);
-  return { requests: latencies.length, failures, latencies };
+  return { requests, failures, latencies };
 }
 
 /** @param {number} ms */
 const fmt = (ms) => (Number.isNaN(ms) ? 'n/a' : ms.toFixed(1));
 
 /**
+ * Prints one summary line and sets a failing exit code when any request failed.
  * @param {string} label
  * @param {Awaited<ReturnType<typeof runEndpoint>>} result
  */
 function report(label, result) {
   process.stdout.write(
-    `${label}: requests=${String(result.requests)} non-2xx=${String(result.failures)} ` +
+    `${label}: requests=${String(result.requests)} failed=${String(result.failures)} ` +
       `p50=${fmt(percentile(result.latencies, 50))}ms p95=${fmt(percentile(result.latencies, 95))}ms ` +
       `p99=${fmt(percentile(result.latencies, 99))}ms` +
       '\n',
   );
+  if (result.failures > 0) process.exitCode = 1;
 }
 
 /**

@@ -27,10 +27,10 @@ const DEFAULT_IMAGES = 'api=smoke-api,web=smoke-web';
  */
 export function checkImages(budgets, images, sizeOf) {
   return Object.entries(images).map(([key, image]) => {
-    const budget = budgets.images[key];
-    if (!budget) {
+    if (!Object.hasOwn(budgets.images, key)) {
       throw new Error(`image-check: no images.${key} budget in perf-budgets.json`);
     }
+    const budget = budgets.images[key];
     const mb = Math.round((sizeOf(image) / 1e6) * 10) / 10;
     return { key, image, mb, maxMb: budget.maxMb, ok: mb <= budget.maxMb };
   });
