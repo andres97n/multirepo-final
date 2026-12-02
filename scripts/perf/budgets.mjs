@@ -37,7 +37,7 @@ const LHCI_BASE_URL = 'http://localhost:3000';
 const SCORE_CATEGORIES = ['performance', 'accessibility', 'best-practices'];
 
 /**
- * Reads and validates perf-budgets.json. The schema is read from the same folder.
+ * Reads and validates perf-budgets.json against the repo schema (REPO_ROOT).
  * @param {string} [path]
  * @returns {PerfBudgets}
  */
@@ -54,7 +54,7 @@ export function loadBudgets(path = join(REPO_ROOT, 'perf-budgets.json')) {
     });
   }
   try {
-    validateBudgets(budgets, join(dirname(path), 'perf-budgets.schema.json'));
+    validateBudgets(budgets);
   } catch (err) {
     const reason = /** @type {Error} */ (err).message.replace(/^perf-budgets: /, '');
     throw new Error(`perf-budgets: ${path}: ${reason}`, { cause: err });
@@ -160,10 +160,10 @@ function lhciFiles(budgets) {
 }
 
 /**
- * Writes lighthouserc.json and lighthouserc.mobile.json under root.
+ * Writes lighthouserc.json and lighthouserc.mobile.json under root, only when content differs.
  * @param {string} root
  * @param {PerfBudgets} budgets
- * @returns {string[]} names of the files whose content changed
+ * @returns {string[]} names of the files that were written
  */
 export function writeLhciConfigs(root, budgets) {
   const changed = [];
@@ -171,8 +171,9 @@ export function writeLhciConfigs(root, budgets) {
     const path = join(root, name);
     const next = JSON.stringify(config, null, 2) + '\n';
     const current = existsSync(path) ? readFileSync(path, 'utf8') : null;
+    if (current === next) continue;
     writeFileSync(path, next);
-    if (current !== next) changed.push(name);
+    changed.push(name);
   }
   return changed;
 }

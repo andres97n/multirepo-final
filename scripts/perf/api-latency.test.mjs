@@ -5,7 +5,22 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { percentile } from './api-latency.mjs';
+import { parsePositiveInt, percentile } from './api-latency.mjs';
+
+describe('parsePositiveInt', () => {
+  it('accepts a positive integer', () => {
+    assert.equal(parsePositiveInt('5', '--duration'), 5);
+  });
+
+  it('rejects 0, negatives, fractions and non-numbers with the flag name', () => {
+    for (const bad of ['0', '-1', '1.5', 'abc']) {
+      assert.throws(
+        () => parsePositiveInt(bad, '--duration'),
+        new RegExp(`api-latency: --duration must be a positive integer, got "${bad}"`),
+      );
+    }
+  });
+});
 
 describe('percentile', () => {
   const sorted = Array.from({ length: 100 }, (_, i) => i + 1);
