@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.13.2] - 2026-12-02
+
+_M14 review fixes._
+
+### Tooling
+
+- **14:44 — `53d2d0d` fix(perf): stop tying the tests to the committed budgets** — raising a budget, removing `auth` or switching `lighthouse.mode` no longer breaks `pnpm test:scripts` (AC-M14.6, AC-M14.8, AC-M14.10).
+- **14:44 — `ad3c5f8` fix(perf): calibrate image budgets on the CI runner** — api 340 → 241 MB, web 297 → 214 MB. The old values came from local sizes and left over 50 % headroom in CI. A local `pnpm perf:images` can report OVER.
+- **14:44 — `bde35e8` ci(repo): run the module matrix when a file `modules.mjs` depends on changes** — `scripts/lib`, `scripts/perf/budgets.mjs`, `perf-budgets.json` and its schema.
+- **14:44 — `20cdf0b` fix(perf): `perf:api` leaves failed requests out of the percentiles and exits 1 when there are any** — the output field `non-2xx` is now `failed`.
+- **14:44 — `0e59f1d` fix(perf): look up budgets with `Object.hasOwn`** in `bundle-check` and `image-check`.
+- **14:44 — `2d6fd81` docs(milestones): fix the ADR number in the M14 definition of done** — ADR-0015, not ADR-0013.
+
 ## [0.13.1] - 2026-12-02
 
 _M14 closeout._
