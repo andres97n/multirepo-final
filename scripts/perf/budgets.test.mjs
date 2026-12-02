@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,7 @@ import {
   pruneRoutes,
   REPO_ROOT,
   validateBudgets,
+  writeLhciConfigs,
 } from './budgets.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,6 +34,17 @@ describe('validateBudgets', () => {
   it('accepts the committed perf-budgets.json', () => {
     assert.doesNotThrow(() => validateBudgets(validBudgets(), REPO_SCHEMA));
     assert.equal(loadBudgets(REPO_BUDGETS).routes['/login'].firstLoadJsKb, 192);
+  });
+
+  it('loadBudgets validates against the repo schema even without one next to the file', () => {
+    const root = mkdtempSync(join(tmpdir(), 'perf-budgets-noschema-'));
+    try {
+      const path = join(root, 'perf-budgets.json');
+      writeFileSync(path, JSON.stringify(validBudgets()));
+      assert.equal(loadBudgets(path).routes['/login'].firstLoadJsKb, 192);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   /** @type {Array<[string, (b: Record<string, unknown>) => void, RegExp]>} */
@@ -107,6 +119,24 @@ describe('buildLhciConfigs', () => {
   });
 });
 
+describe('writeLhciConfigs', () => {
+  it('writes only when content differs', () => {
+    const root = mkdtempSync(join(tmpdir(), 'lhci-write-'));
+    try {
+      const budgets = validBudgets();
+      assert.deepEqual(writeLhciConfigs(root, budgets), [
+        'lighthouserc.json',
+        'lighthouserc.mobile.json',
+      ]);
+      const mtime = statSync(join(root, 'lighthouserc.json')).mtimeMs;
+      assert.deepEqual(writeLhciConfigs(root, budgets), []);
+      assert.equal(statSync(join(root, 'lighthouserc.json')).mtimeMs, mtime);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('pruneRoutes', () => {
   it('removes the routes and their lighthouse urls without touching the input', () => {
     const budgets = validBudgets();
@@ -121,7 +151,6 @@ describe('perf-budgets CLI', () => {
   /** @param {Record<string, unknown>} budgets */
   function tempRoot(budgets) {
     const root = mkdtempSync(join(tmpdir(), 'perf-budgets-'));
-    cpSync(REPO_SCHEMA, join(root, 'perf-budgets.schema.json'));
     writeFileSync(join(root, 'perf-budgets.json'), JSON.stringify(budgets));
     return root;
   }

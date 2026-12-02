@@ -29,6 +29,20 @@ export function percentile(sortedMs, p) {
 }
 
 /**
+ * Parses a CLI value that must be a positive integer. Throws before any request is made.
+ * @param {string} value
+ * @param {string} name flag name used in the error message
+ * @returns {number}
+ */
+export function parsePositiveInt(value, name) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n <= 0) {
+    throw new Error(`api-latency: ${name} must be a positive integer, got "${value}"`);
+  }
+  return n;
+}
+
+/**
  * Runs `connections` concurrent loops of fetch for `durationSec` seconds.
  * @param {{ url: string, method?: string, body?: unknown, durationSec: number, connections: number }} options
  */
@@ -83,8 +97,8 @@ async function cli(argv) {
     return i === -1 ? fallback : (argv[i + 1] ?? fallback);
   };
   const base = arg('--url', 'http://localhost:3001');
-  const durationSec = Number(arg('--duration', '10'));
-  const connections = Number(arg('--connections', '10'));
+  const durationSec = parsePositiveInt(arg('--duration', '10'), '--duration');
+  const connections = parsePositiveInt(arg('--connections', '10'), '--connections');
   const common = { durationSec, connections };
 
   report(

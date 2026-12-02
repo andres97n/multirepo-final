@@ -42,7 +42,6 @@ function makeTempFixture() {
     renameSync(join(dir, ws, 'package.fixture.json'), join(dir, ws, 'package.json'));
   }
   cpSync(join(__dirname, '..', 'modules.schema.json'), join(dir, 'modules.schema.json'));
-  cpSync(join(__dirname, '..', 'perf-budgets.schema.json'), join(dir, 'perf-budgets.schema.json'));
   return dir;
 }
 

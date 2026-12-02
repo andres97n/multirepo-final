@@ -20,7 +20,6 @@ const FIXTURES = join(here, '..', '__fixtures__', 'perf');
 const STATS = join(FIXTURES, 'route-bundle-stats.json');
 const WEB = join(FIXTURES, 'web');
 const SCRIPT = join(here, 'bundle-check.mjs');
-const REPO_SCHEMA = join(here, '..', '..', 'perf-budgets.schema.json');
 
 const kbOf = (/** @type {string[]} */ names) => {
   const bytes = names.reduce(
@@ -87,7 +86,6 @@ describe('bundle-check CLI', () => {
     mkdirSync(join(webDir, '.next', 'diagnostics'), { recursive: true });
     cpSync(STATS, join(webDir, '.next', 'diagnostics', 'route-bundle-stats.json'));
     cpSync(join(WEB, 'chunks'), join(webDir, 'chunks'), { recursive: true });
-    writeFileSync(join(root, 'perf-budgets.schema.json'), readFileSync(REPO_SCHEMA));
     const budgetsPath = join(root, 'perf-budgets.json');
     writeFileSync(budgetsPath, JSON.stringify(budgets));
     return { root, webDir, budgetsPath };
