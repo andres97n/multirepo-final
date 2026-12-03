@@ -1,15 +1,4 @@
 {
   "$comment": "Accepted security findings, each for a limited time. CI (scripts/audit-gate.mjs) fails when any entry is past `expires`. Process: SECURITY.md#exceptions. `tool`: pnpm-audit | trivy | codeql | gitleaks | dependency-review. `advisories`: GHSA/CVE ids (pnpm-audit entries suppress matching advisories).",
-  "exceptions": [
-    {
-      "id": "EXC-2026-1",
-      "tool": "trivy",
-      "advisories": ["CVE-2026-107494", "CVE-2026-124709"],
-      "package": "libssl3t64 (Debian 13 OpenSSL in the distroless runtime base image)",
-      "finding": "2 HIGH CVEs in the distroless runtime base image (see ADR-0014)",
-      "reason": "Both are fix_deferred in Debian with no fixed version yet. No CRITICAL. The package is part of the base OS image. HIGH does not block Trivy in CI; this entry records the acceptance.",
-      "owner": "Boilerplate maintainer",
-      "expires": "2027-02-25"
-    }
-  ]
+  "exceptions": []
 }

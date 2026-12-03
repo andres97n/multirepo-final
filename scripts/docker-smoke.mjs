@@ -114,6 +114,9 @@ for (const n of ${JSON.stringify(LEAK_PMS)}) {
 for (const n of ${JSON.stringify(DEV_DEPS[svc])}) {
   if (fs.existsSync('/app/node_modules/' + n)) out.push('devdep:' + n);
 }
+for (const p of fs.globSync(['/usr/lib/*-linux-gnu/{libssl.so.3,libcrypto.so.3}', '/var/lib/dpkg/status.d/libssl3t64*'])) {
+  out.push('libssl:' + p);
+}
 console.log(out.join('\\n'));
 `;
 }
