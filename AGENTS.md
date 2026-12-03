@@ -23,7 +23,7 @@ Canonical instructions for every AI agent (Claude Code, OpenCode/OMO, others) wo
 ## Layout
 
 ```
-apps/api            NestJS 11 / Express 5 — controllers → services → DB ports → one adapter
+apps/api            NestJS 11 / Express 5 — controllers → services (where needed) → DB ports → one adapter
 apps/web            Next.js 16 / React 19 — RSC, BFF route handlers, proxy.ts
 packages/contracts  Zod 4 schemas + types: the single source of truth for HTTP shapes
 packages/ui         Tailwind v4 tokens + accessible shadcn primitives
@@ -57,8 +57,8 @@ Data access goes through the `infra/database/core` ports (`Repository`, filters,
 ```bash
 pnpm install
 pnpm dev                 # all apps (turbo); never start it from an agent to verify work
-pnpm dev:db              # MongoDB via compose.dev.yaml
-pnpm lint | typecheck | test | test:e2e | build
+pnpm dev:db              # the selected DB engine via compose.dev.yaml (Mongo in the base)
+pnpm lint | typecheck | test | test:e2e | build   # build: env in apps/web/AGENTS.md#environment
 pnpm test:coverage       # tests with coverage thresholds (what CI runs)
 pnpm test:e2e:web        # Playwright on the production build
 pnpm test:scripts        # node:test for scripts/
@@ -86,7 +86,7 @@ Real-database checks: [Live verification](docs/DEVELOPMENT-RULES.md#live-verific
 6. Pin dependencies exactly. Never add a dependency for something a few lines can do.
 7. Never log secrets: authorization headers, cookies, passwords and tokens are redacted.
 8. Secure by default: controls are tunable through validated env, never switchable off.
-9. **ADRs.** Write one (`/adr` skill, template `docs/adr/0000-template.md`) for a new dependency or tool, a security trade-off, a new module, a changed default, or any choice a later reader would question. Accepted ADRs are immutable: supersede, never rewrite.
+9. **ADRs.** Write one (`/adr` skill, template `docs/adr/0000-template.md`) for a new dependency or tool, a security trade-off, a new `modules.json` module, a changed default, or any choice a later reader would question. A plain feature module needs no ADR unless it adds a dependency or a trade-off. Accepted ADRs are immutable: supersede, never rewrite.
 10. **Docs.** Update the affected docs in the same change; `pnpm docs:check` must pass.
 11. Commit or push only when the user asks (`opencode.json` denies both by default).
 
@@ -97,7 +97,7 @@ Per-area detail: [DEVELOPMENT-RULES.md](docs/DEVELOPMENT-RULES.md).
 1. Pick the next milestone in [docs/plan.md](docs/plan.md) (§4 holds the status table). Read its `docs/milestones/Mxx-*.md`: tasks, acceptance criteria (`AC-Mxx.n`), verification, Definition of Done.
 2. Implement it, keeping every gate green, and run the milestone's verification commands.
 3. Tick the tasks; set the status in the milestone file **and** the `docs/plan.md` table.
-4. Add a `CHANGELOG.md` entry under a new version with its category (Security, Tooling, Architecture or Base feature), and bump `package.json#boilerplate.version` when releasing.
+4. Add a `CHANGELOG.md` entry under a new version with its category (Security, Tooling, Architecture or Base feature), and bump `package.json#boilerplate.version` when releasing. A change outside a milestone gets a CHANGELOG entry too.
 5. Commit as `type(scope): summary (Mxx)`, for example `feat(api): add Postgres adapter on Drizzle (M05)`.
 
 ## Forking a new project

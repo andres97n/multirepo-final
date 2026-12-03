@@ -38,6 +38,8 @@ export const webEnv: Record<string, string> = {
   NODE_ENV: 'production',
   PORT: String(WEB_PORT),
   API_URL: API_URL,
+  // @module:auth
   APP_ORIGIN: WEB_URL,
   SESSION_SECRET: 'e2e-session-secret-0123456789abcdefghijklmn',
+  // @end-module:auth
 };

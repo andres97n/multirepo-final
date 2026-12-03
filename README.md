@@ -21,10 +21,12 @@ Why: every new project starts from the same tested base instead of re-deciding t
 pnpm install
 cp apps/api/.env.example apps/api/.env          # dev defaults work as is
 cp apps/web/.env.example apps/web/.env.local
-pnpm dev:db                                     # MongoDB on 127.0.0.1:27017
+pnpm dev:db                                     # the selected DB engine (MongoDB on 127.0.0.1:27017 in the base)
 pnpm --filter @repo/contracts build             # dev servers read the built contracts
 pnpm dev                                        # api :3001, web :3000
 ```
+
+- `pnpm build` needs `API_URL` in `apps/web/.env.local`, plus `APP_ORIGIN` and `SESSION_SECRET` (at least 32 bytes) with the auth module. `next build` runs in production mode, which rejects a secret containing `example`, so replace the example value in the copied file. See [apps/web](apps/web/AGENTS.md#environment).
 
 - Health: http://localhost:3001/api/v1/health/ready and http://localhost:3000/api/health. OpenAPI: http://localhost:3001/api/docs.
 - First admin (auth module): `pnpm --filter api seed:admin`, then log in at http://localhost:3000/login.
@@ -54,7 +56,7 @@ The whole new-project and update flow is in [docs/FORKING.md](docs/FORKING.md).
 
 | Script                                         | What                                                  |
 | ---------------------------------------------- | ----------------------------------------------------- |
-| `pnpm dev` / `pnpm dev:db`                     | apps in watch mode / MongoDB via `compose.dev.yaml`   |
+| `pnpm dev` / `pnpm dev:db`                     | apps in watch mode / selected DB via compose.dev.yaml |
 | `pnpm build`                                   | build every workspace                                 |
 | `pnpm lint` / `pnpm typecheck`                 | ESLint (0 warnings) / strict `tsc`                    |
 | `pnpm test` / `pnpm test:coverage`             | Vitest / with coverage thresholds (CI)                |
