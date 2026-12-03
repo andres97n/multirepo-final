@@ -5,10 +5,10 @@ How to start a project from this base, and how to pull later base changes into i
 ## New project
 
 1. **Clone, don't fork.** `git clone https://github.com/andres97n/multirepo-final.git my-app`. Fork only if you will contribute back to the base.
-2. **Fresh history.** Delete `.git`, then `git init` and make one clean commit. Note the base version you started from: `package.json#boilerplate.version` (for example `0.14.0`).
+2. **Fresh history.** Delete `.git`, then `git init`. Make the first commit when you ask for it (agents commit only on request, see AGENTS.md rule 11). Note the base version you started from: `package.json#boilerplate.version` (for example `0.14.0`).
 3. **Scaffold.** Run `/scaffold` (Claude Code or OpenCode). It asks for the DB engine, the optional modules, the app name, ports, CORS origins and the seed-admin email, then:
    - runs `pnpm modules:apply --db=<engine> [--without=<modules>] --dry-run`, shows the summary and asks before the real run;
-   - writes `.env` files with generated secrets, runs `pnpm install` (and `pnpm --filter api db:generate` on Postgres);
+   - writes `.env` files with generated secrets, runs `pnpm install` (and the api `db:generate` script on Postgres);
    - runs the gates and writes an ADR with the selection and the pinned dependency versions.
 
    By hand, the same steps are in [README](../README.md#choosing-modules).
@@ -19,6 +19,19 @@ How to start a project from this base, and how to pull later base changes into i
 7. **CI and Renovate.** See [CI and dependency policy in a child](#ci-and-dependency-policy-in-a-child).
 
 Keep `package.json#boilerplate.version`. It says which base release the child is on; bump it each time you finish pulling base changes up to a release.
+
+## What a child keeps or deletes
+
+The base carries material for its own development. A child may delete these after scaffolding:
+
+- `docs/prd.md`, `docs/plan.md` and `docs/milestones/`: the base's own requirements and plan. Remove their links from `AGENTS.md` too, or `pnpm docs:check` fails.
+- `scripts/live-check/`: it assumes both engines and the auth markers. A child uses `pnpm docker:smoke` instead.
+- The `modules:matrix` script and its CI jobs: a child with one fixed selection has no combos to prove.
+
+A child keeps:
+
+- `CHANGELOG.md` up to the version it forked. Those entries are the reference for later pulls.
+- All ADRs. The scaffold ADR records which base ADRs no longer apply.
 
 ## Updating a child from the base
 
