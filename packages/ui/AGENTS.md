@@ -61,8 +61,10 @@ pnpm --filter @repo/ui lint
 pnpm --filter @repo/ui typecheck
 ```
 
-## Gates
+## Gates (ui-specific)
 
-- 0 lint warnings, strict typecheck, no `any`, coverage ≥ 80% lines.
+Repo-wide gates are in the root [`AGENTS.md`](../../AGENTS.md#rules-for-agents).
+
+- Coverage ≥ 80% lines.
 - Every primitive keeps a zero-violation axe test; token pairs pass WCAG AA
   contrast (4.5:1) in both themes (enforced by `src/tokens.test.ts`).
