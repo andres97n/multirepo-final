@@ -11,6 +11,15 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [0.14.2] - 2026-12-03
+
+_Local image sizes explained: Docker Desktop's containerd image store counts images differently from the CI runner._
+
+### Tooling
+
+- **16:58 — `eec1f3b` fix(perf): measure image sizes on the containerd image store** — `scripts/perf/image-check.mjs` detects the store from `docker info`. There it sums `docker history` (unpacked layers) instead of `.Size`, which also counts compressed blobs. Outside CI an over-budget row is `OVER (advisory)` and exits 0. With `CI` set it stays blocking. New tested helpers: `isContainerdStore`, `sumHistoryBytes` (throws on a non-integer line), `isAdvisory`. The cause and the numbers are in `docs/perf/baseline.md`.
+- **16:58 — `1a061fd` docs(perf): explain local image sizes on the containerd store** — `docs/perf/baseline.md` gives the cause and the 2026-12-03 sizes (total, unpacked, content). The `README.md` perf line says the check is advisory locally.
+
 ## [0.14.1] - 2026-12-03
 
 _M15 closed: the agent tests pass. A fresh agent adds a paginated endpoint, and scaffolds Postgres without auth using only the docs and skills._

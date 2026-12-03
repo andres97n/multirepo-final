@@ -53,7 +53,15 @@ Mobile preset (`/` only, 3 runs):
 ## Docker image sizes
 
 MB = bytes / 1e6. The budgets come from the CI runner, where `perf:images` blocks. Local sizes (`pnpm docker:smoke`, M12)
-are larger on this machine, so a local `pnpm perf:images` can report OVER; the cause was not investigated.
+are larger on this machine because Docker Desktop uses the containerd image store (`io.containerd.snapshotter.v1`).
+On that store `docker image inspect .Size` adds the compressed content blobs to the unpacked layers. The images did not
+grow.
+
+`perf:images` detects the containerd store and then sums `docker history` (unpacked layers) instead. Outside CI
+(`CI` unset) an over-budget row is reported as `OVER (advisory)` and exits 0. With `CI` set it stays blocking, so a
+runner that moves to the containerd store fails loudly and the budgets must be re-derived. The unpacked sum is still
+above CI for `smoke-api` (244.6 vs 219.0 MB). The likely cause is the snapshotter's disk accounting of many small
+`node_modules` files. That cause is not verified.
 
 | Image       | CI MB (`ubuntu-24.04`) | CI run ids (same size in each)        |
 | ----------- | ---------------------: | ------------------------------------- |
@@ -66,6 +74,13 @@ Local (2026-12-01):
 | ----------- | --------- | ----: |
 | `smoke-api` | 308514756 | 308.5 |
 | `smoke-web` | 269822167 | 269.8 |
+
+Local (2026-12-03, Docker 29.10.1, containerd store): `.Size` = unpacked + content.
+
+| Image       | `.Size` MB | Unpacked MB (`docker history` sum) | Content MB |
+| ----------- | ---------: | ---------------------------------: | ---------: |
+| `smoke-api` |      311.0 |                              244.6 |       66.4 |
+| `smoke-web` |      270.0 |                              202.5 |       68.0 |
 
 ## Variance
 
