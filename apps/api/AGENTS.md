@@ -61,17 +61,20 @@ api conventions.
 ## Database rules
 
 - Features depend on `infra/database/core` ports only; throw/catch `DbError`s, never driver errors.
-- New repository: extend `MongoRepository`, pass its field whitelist, and run
-  `runRepositoryContract` against it in a spec. Non-whitelisted filter/sort fields are 400.
+- New repository: extend `MongoRepository`, pass its field whitelist. Non-whitelisted filter/sort fields are 400.
+- `runRepositoryContract` (`infra/database/core/testing/repository.contract.ts`) proves that an adapter of the core `Repository` port behaves correctly, using its own sample entity (`Widget`). A feature repository tests its own adapters with a spec per engine, as auth does (`modules/auth/{mongo,postgres}/*.spec.ts`).
 - `autoIndex` is off in production: run `pnpm --filter api db:sync-indexes` on deploy.
-- Local Mongo: `pnpm dev:db` (compose.dev.yaml). Tests use mongodb-memory-server.
+- Local DB: `pnpm dev:db` starts the selected engine via compose.dev.yaml (Mongo in the base). Tests use mongodb-memory-server.
 - Postgres repositories: extend `PostgresRepository(db, table, fields)` with a table that
   spreads `baseColumns`; name unique constraints `<table>_<column>_unique` so conflicts
   report the field. Tests run the contract on PGlite (`testing/pglite.ts`).
 - Postgres migrations are explicit: edit `src/infra/database/postgres/schema/`, then
   `pnpm --filter api db:generate` and `pnpm --filter api db:migrate` (never on boot).
   Local Postgres: `docker compose -f compose.dev.yaml up -d --wait postgres`; the app
-  connects as the non-superuser `app` role (`docker/postgres/init/01-app-role.sql`).
+  connects as the non-superuser `app` role (`docker/postgres/init/01-app-role.sh`).
+  On Postgres, the e2e global setup (`test/global-setup-postgres.ts`, enabled in
+  `vitest.e2e.config.mts`) uses its own Compose project `api-e2e` on port 5435 and
+  starts with `down -v`: do not run two Postgres e2e runs on one machine at once.
 - Real-DB proof (migrations, boot, `/health/ready` up/down/recovery): `bash scripts/live-check/api-health.sh <mongo|postgres>`; see [Live verification](../../docs/DEVELOPMENT-RULES.md#live-verification).
 
 ## Docker image

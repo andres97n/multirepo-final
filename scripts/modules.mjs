@@ -57,7 +57,8 @@ function commentPrefix(filePath) {
   if (
     /\.(yaml|yml)$/.test(filePath) ||
     /\.env(\..*)?$/.test(filePath) ||
-    filePath.endsWith('.env.example')
+    filePath.endsWith('.env.example') ||
+    /(^|\/)Dockerfile$/.test(filePath)
   ) {
     return '#';
   }
@@ -114,7 +115,7 @@ const SCAN_SKIP_DIRS = new Set([
   '__fixtures__',
   'docs',
 ]);
-const SCAN_FILE_RE = /\.(ts|tsx|mts|cts|js|mjs|cjs|json|ya?ml)$|\.env\.example$/;
+const SCAN_FILE_RE = /\.(ts|tsx|mts|cts|js|mjs|cjs|json|ya?ml)$|\.env\.example$|^Dockerfile$/;
 
 /** Every real marker line (a whole-line `// @module:x` / `# @module:x` comment) under `root`. */
 function findMarkerLines(root) {

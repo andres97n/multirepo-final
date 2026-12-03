@@ -11,7 +11,7 @@ How the boilerplate fits together. Rules for changing it are in [DEVELOPMENT-RUL
    apps/web  (Next.js 16 — RSC + BFF route handlers + proxy.ts)
                │  Bearer access token + x-request-id
                ▼
-   apps/api  (NestJS 11 — controllers → services → ports)
+   apps/api  (NestJS 11 — controllers → services (where needed) → ports)
                │
      infra/database/core (ports, DbError, pagination, filters)
           ┌────┴─────┐
@@ -107,9 +107,9 @@ A server-rendered page that reads data:
 3. **api middleware.** Request-id middleware stores the id in AsyncLocalStorage (every log line carries it), then helmet, CORS allowlist and the throttler run.
 4. **Guards** (with `auth`). The global `JwtAuthGuard` verifies the JWT and checks the session is not revoked; `RolesGuard` checks `@Roles(...)`. `@Public()` opts a route out.
 5. **Validation.** The global `ZodValidationPipe` validates body, query and params against DTOs built from contract schemas (`createZodDto`).
-6. **Controller → service → port.** Services depend on the `Repository` port from `infra/database/core`; filters and sort fields are whitelisted per repository.
+6. **Controller → service (only when there is logic beyond the port) → port.** Services and controllers depend on the `Repository` port from `infra/database/core`; filters and sort fields are whitelisted per repository. `UsersController` calls its repository port directly.
 7. **Adapter → DB.** The active adapter translates the query, runs it and maps driver errors to `DbError`s.
-8. **Response.** `@ZodResponse` serializes the success envelope `{ data, meta? }`. Any error becomes `{ error: { code, message, details?, requestId } }` in `AllExceptionsFilter`: `DbNotFound` → 404, `DbConflict` → 409 with `details.field`, invalid input → 400, DB down → 503. A driver error never leaks.
+8. **Response.** Success bodies are the plain payload of the route's contract schema, with no wrapper: `@ZodResponse` serializes what the handler returns. A paginated list is `{ items, page, limit, total }` (the `paginated()` helper in `@repo/contracts`). The `successEnvelope()` helper (`{ data, meta? }`) exists in contracts, but no route uses it. Any error becomes `{ error: { code, message, details?, requestId } }` in `AllExceptionsFilter`: `DbNotFound` → 404, `DbConflict` → 409 with `details.field`, invalid input → 400, DB down → 503. A driver error never leaks.
 
 ## Contract-first flow
 
@@ -183,10 +183,23 @@ Design: [ADR-0011](./adr/0011-module-manifest-marker-pruning.md).
 5. Commit, then run `pnpm modules:matrix` (every combo must pass, with and without the module).
 6. Document it in the nested `AGENTS.md` files (env rows included) and record the decision in an ADR.
 
+### Adding a feature
+
+Checklist for a feature that is part of the app itself, with or without a `modules.json` entry:
+
+1. Contract first: schemas in `packages/contracts/src/<name>/`, then `pnpm --filter @repo/contracts build`.
+2. Repository port in `apps/api/src/modules/<name>/<name>.repository.ts` (abstract class; adapters map driver errors to `DbError`s).
+3. One adapter per engine in `modules/<name>/mongo/` and `modules/<name>/postgres/`. ESLint allows driver imports only in those folders.
+4. Module-owned: list the adapter folders in the `paths` of the matching `db-*` module and the shared files in `markers`. Bind the adapters inside `@module:db-*` regions.
+5. Postgres tables: add them to `src/infra/database/postgres/schema/`, run the api `db:generate` script, and list each new `migrations/` file under the module that owns the table. Unlisted files are orphaned when pruning. Scaffold regenerates the journal for the selection.
+6. Vitest: add the new `src/modules/<name>/**` glob to the coverage `include` in `apps/api/vitest.config.mts` (inside a region if optional).
+7. Tests: a repository spec per engine (see [apps/api](../apps/api/AGENTS.md#database-rules)) and an e2e spec per engine in `apps/api/test/`.
+8. Docs: nested `AGENTS.md` and env rows; an ADR only if it adds a dependency or a trade-off.
+
 ## Key behaviours
 
 - **Config.** Env is validated with Zod at boot (api) and at boot and `next build` (web). Production rejects weak or example secrets, missing required vars and `CORS_ORIGIN=*`. Variables: [api](../apps/api/AGENTS.md#environment), [web](../apps/web/AGENTS.md#environment).
-- **Errors.** One envelope everywhere (see [Request flow](#request-flow)).
+- **Errors.** One error envelope everywhere (see [Request flow](#request-flow)).
 - **Observability.** `x-request-id` is validated or generated, propagated web → api and echoed back. Logs are JSON lines with `requestId` (and `userId` with auth); authorization headers, cookies, passwords and tokens are redacted. `/api/v1/health/live` checks only the process; `/api/v1/health/ready` checks the active DB. The web health route is `/api/health`.
 - **Data access.** Features use the core ports only. Filters accept whitelisted fields and the operators `eq ne in gt gte lt lte contains`; `contains` input is escaped. Every adapter passes the shared repository contract suite. Postgres migrations run only through explicit commands, never on boot; Mongo indexes sync with `db:sync-indexes` on deploy.
 - **Web security.** Security headers everywhere. CSP with nonces on dynamic routes and a tested nonce-less policy on static routes ([ADR-0008](./adr/0008-csp-static-vs-dynamic-routes.md), [ADR-0010](./adr/0010-dynamic-global-not-found.md)). No `NEXT_PUBLIC_*` variables.

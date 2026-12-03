@@ -62,6 +62,15 @@ describe('docs-check', () => {
     }
   });
 
+  it('skips unknown pnpm scripts in ADRs but not in normal docs', () => {
+    const { dir, run } = fixture();
+    appendFileSync(join(dir, 'docs/adr/0001-first.md'), '\n`pnpm nope`\n');
+    appendFileSync(join(dir, 'README.md'), '\n`pnpm nope`\n');
+    const problems = run().join('\n');
+    assert.ok(!problems.includes('0001-first.md'), problems);
+    assert.ok(problems.includes('README.md') && problems.includes('unknown script: pnpm nope'));
+  });
+
   it('slugs headings like GitHub', () => {
     assert.equal(
       slug('Adding an optional module (checklist; `auth` is the reference)'),
