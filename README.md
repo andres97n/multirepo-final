@@ -112,7 +112,7 @@ Each database env file belongs to its engine module, and `modules:apply` removes
 pnpm perf:check                                # schema + lighthouserc files in sync
 pnpm turbo run build --filter=web... && pnpm perf:bundle   # first-load JS per route (blocks CI)
 pnpm perf:lhci                                 # LHCI, 3 runs median, desktop + mobile on / (needs Chrome or CHROME_PATH)
-pnpm docker:smoke && pnpm perf:images          # image sizes vs images.*.maxMb (blocks CI)
+pnpm docker:smoke && pnpm perf:images          # image sizes vs images.*.maxMb (blocks CI; advisory locally on the containerd store)
 pnpm perf:config write                         # regenerate lighthouserc*.json after editing perf-budgets.json
 pnpm perf:api                                  # optional: p50/p95/p99 against a running api (not in CI)
 ```
