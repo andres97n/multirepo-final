@@ -11,6 +11,25 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [0.14.1] - 2026-12-03
+
+_M15 closed: the agent tests pass. A fresh agent adds a paginated endpoint, and scaffolds Postgres without auth using only the docs and skills._
+
+### Tooling
+
+- **16:21 — `2b900e3` fix(scripts): skip the pnpm-script check in ADRs and milestones** — they are history and may name scripts of pruned modules, so a scaffolded child no longer fails `docs:check`.
+- **16:21 — `b5efaaa` fix(repo): mark auth and mongo leftovers so `modules:apply` prunes them** — `modules.mjs` handles `#` regions in Dockerfiles (tested). New regions in `compose.yaml`, `apps/web/Dockerfile`, `apps/web/e2e/env.ts`, `docker/web.env.example` and `apps/api/vitest.config.mts`.
+- **16:21 — `42add60` fix(repo): engine-neutral `dev:db` and module adapter lint** — `dev:db` starts whichever engine `compose.dev.yaml` keeps, so a Postgres child no longer starts `mongo`. The ESLint driver rule covers `src/modules/*/{mongo,postgres}`, not only auth.
+
+### Architecture
+
+- **16:21 — `0452d77` docs: fix the scaffold skill, forking, architecture and api docs:**
+  - Scaffold skill: `pnpm format` after install (again after the Postgres journal is generated); secrets and `APP_ORIGIN` only with `auth`; every place the app name goes; CI trim; a grep checklist for doc cleanup.
+  - `docs/FORKING.md`: what a child keeps or deletes; the first commit is made on request.
+  - `docs/ARCHITECTURE.md`: new "Adding a feature" checklist. Success bodies are the plain contract payload (no `{ data, meta }` wrapper). Services are optional.
+  - `apps/api/AGENTS.md`: `runRepositoryContract` scope, `01-app-role.sh`, the shared Postgres e2e project. `README.md`: the env a web build needs. `AGENTS.md`: when a feature needs an ADR or a CHANGELOG entry.
+- **16:21 — `fffa261` docs(plan): mark M15 done** — results of both agent tests are in `docs/milestones/M15-docs.md`.
+
 ## [0.14.0] - 2026-12-03
 
 _M15: documentation complete enough for an agent to work from it alone (agent tests AC-M15.7/8 pending)._
