@@ -5,6 +5,11 @@ Next.js 16 (App Router, RSC) web app, the BFF for the optional `auth` module
 handling, a health route, security headers and a tested CSP strategy that keeps
 static routes static.
 
+Repo-wide rules (contract-first, gates, no `any`, never log secrets) live in the
+root [`AGENTS.md`](../../AGENTS.md#rules-for-agents) and
+[`docs/DEVELOPMENT-RULES.md`](../../docs/DEVELOPMENT-RULES.md); this file holds only
+web conventions.
+
 ## Folder roles
 
 - `src/lib/env.schema.ts` — Zod env schema + pure `parseEnv` (NO `server-only`:
@@ -66,9 +71,7 @@ cookie; they never reach a response body or the RSC payload.
 | Login / logout handlers             | `src/app/api/auth/{login,logout}/route.ts`    |
 | Pages                               | `src/app/(auth)/login`, `(app)/dashboard`     |
 
-Env: `APP_ORIGIN`, `SESSION_SECRET` (required, also at `next build`),
-`SESSION_SECRET_PREVIOUS`, `SESSION_MAX_AGE_SECONDS`,
-`SESSION_REFRESH_SKEW_SECONDS` (see `.env.example`).
+Env: the `auth` rows of [Environment](#environment).
 
 ### Add a protected page
 
@@ -96,6 +99,23 @@ with their names). Server-side only: **no `NEXT_PUBLIC_*` variables** — a
 browser-exposed variable needs an explicit justification in an ADR first. Keep
 `src/lib/env.schema.ts` free of `server-only` (the build config imports it) and
 read values only through `src/lib/env.ts`.
+
+## Environment
+
+Schema: `src/lib/env.schema.ts`. Local values go in `.env.local`; compose uses
+`docker/web.env`. Production rejects weak or example secrets.
+
+| Var                            | Default               | Module | Purpose                                                       |
+| ------------------------------ | --------------------- | ------ | ------------------------------------------------------------- |
+| `NODE_ENV`                     | set by Next           | core   | `development`, `test` or `production`                         |
+| `API_URL`                      | required              | core   | api base URL, without `/api/v1`                               |
+| `API_TIMEOUT_MS`               | `5000`                | core   | server-side api fetch timeout                                 |
+| `CSP_REPORT_URI`               | unset                 | core   | CSP `report-uri` / `report-to` endpoint                       |
+| `APP_ORIGIN`                   | required              | auth   | public origin; CSRF checks and `serverActions.allowedOrigins` |
+| `SESSION_SECRET`               | required (also build) | auth   | session cookie key (>= 32 bytes; `openssl rand -base64 48`)   |
+| `SESSION_SECRET_PREVIOUS`      | unset                 | auth   | old key, decrypt-only, while rotating                         |
+| `SESSION_MAX_AGE_SECONDS`      | `604800`              | auth   | cookie lifetime (refresh idle TTL)                            |
+| `SESSION_REFRESH_SKEW_SECONDS` | `60`                  | auth   | refresh the access token when it expires within this window   |
 
 ## Server-first fetching
 
@@ -164,9 +184,8 @@ There is no `public/` folder; add a `COPY` for it in the runtime stage when one 
 - The api side is `apps/api/scripts/e2e-server.mjs`. It reads the engine from `apps/api/src/app.module.ts`: MongoDB runs in memory; Postgres runs in Docker (private compose project `e2e`, port 5434, migrated with `db:migrate`), so Docker must be running. `e2e/global-teardown.ts` removes the container.
 - Submit buttons that depend on client code should stay disabled until hydration (see `login-form.tsx`); tests then wait with `toBeEnabled()`, never `networkidle`.
 
-## Gates
+## Gates (web-specific)
 
-- 0 lint warnings (next + react-hooks rules), strict typecheck, no `any`.
 - Coverage ≥ 80% (lines/statements/functions/branches) on `src/lib/**`.
 - Build output: static pages stay ○, `/` is ƒ by design.
 

@@ -1,11 +1,11 @@
 # M15 — AI and human documentation
 
-| Field      | Value                                                               |
-| ---------- | ------------------------------------------------------------------- |
-| Status     | Not started (docs grow in every milestone; this one finalizes them) |
-| Depends on | M01–M14                                                             |
-| PRD refs   | §8 fork model, NFR-MAINT-3, NFR-DX-1, NFR-DX-2, NFR-SEC-6           |
-| Axes       | 8 (Documentation for AI), cross-cutting                             |
+| Field      | Value                                                     |
+| ---------- | --------------------------------------------------------- |
+| Status     | In progress (agent tests AC-M15.7/8 pending)              |
+| Depends on | M01–M14                                                   |
+| PRD refs   | §8 fork model, NFR-MAINT-3, NFR-DX-1, NFR-DX-2, NFR-SEC-6 |
+| Axes       | 8 (Documentation for AI), cross-cutting                   |
 
 ## Goal
 
@@ -21,23 +21,23 @@ AGENTS.md (root + per app/package), CLAUDE.md, README, ARCHITECTURE, DEVELOPMENT
 
 ## Tasks
 
-- [ ] `AGENTS.md` (canonical, tool-agnostic, ≤ ~200 lines):
+- [x] `AGENTS.md` (canonical, tool-agnostic, < 150 lines):
   - What this repo is; the "base stays generic" rule.
   - Commands; layout map; contract-first flow; module markers and `modules:*` scripts.
   - Quality gates; ADR rule (when to write one; never rewrite, supersede); links.
-- [ ] `CLAUDE.md` = `@AGENTS.md` (+ Claude-specific skill pointers only).
-- [ ] Per-workspace `AGENTS.md` (api, web, contracts, ui): only local conventions, linking back to the root.
-- [ ] `README.md`: what/why, prerequisites, quick start, Docker, module selection, scripts table, links.
-- [ ] `docs/ARCHITECTURE.md`: diagram, request flow (browser → BFF → api → port → adapter), auth flow sequence, module system, where things live.
-- [ ] `docs/DEVELOPMENT-RULES.md`: do/don't per area (api, web, contracts, ui, db, security, tests, docs, deps).
-- [ ] `docs/FORKING.md`:
+- [x] `CLAUDE.md` = `@AGENTS.md` (+ Claude-specific skill pointers only).
+- [x] Per-workspace `AGENTS.md` (api, web, contracts, ui): only local conventions, linking back to the root.
+- [x] `README.md`: what/why, prerequisites, quick start, Docker, module selection, scripts table, links.
+- [x] `docs/ARCHITECTURE.md`: diagram, request flow (browser → BFF → api → port → adapter), auth flow sequence, module system, where things live.
+- [x] `docs/DEVELOPMENT-RULES.md`: do/don't per area (api, web, contracts, ui, db, security, tests, docs, deps).
+- [x] `docs/FORKING.md`:
   - New-project flow (clone, not fork; remove `.git`; init; `/scaffold`; customize env/branding/deploy; ADR with versions).
   - Updating a child from the base: selective merge vs re-scaffold; the 4 propagation categories with examples; `boilerplate.version`; how to read the CHANGELOG tags.
   - Renovate/platform-config in children.
-- [ ] `CHANGELOG.md` format with category tags `[security] [tooling] [architecture] [base-feature]`.
-- [ ] `docs/adr/README.md` index (number, title, status, date). Check that ADRs 0001–0013 exist and none was rewritten (git history).
-- [ ] Consistency checks:
-  - Markdown link checker (lychee or markdown-link-check) in CI quality.
+- [x] `CHANGELOG.md` format with category tags `[security] [tooling] [architecture] [base-feature]`.
+- [x] `docs/adr/README.md` index (number, title, status, date). Check that ADRs 0001–0013 exist and none was rewritten (git history).
+- [x] Consistency checks:
+  - Markdown link checker in CI quality (built into `scripts/docs-check.mjs` instead of lychee or markdown-link-check: no new dependency).
   - Commands mentioned in the docs exist in package.json scripts (small script).
 
 ## Deliverables
@@ -65,7 +65,7 @@ All listed docs; `scripts/docs-check.mjs`; link-check step in CI.
 
 ### Quality
 
-- **AC-M15.9** Root AGENTS.md ≤ ~200 lines. No duplicated rules between the root and app AGENTS.md (apps link instead).
+- **AC-M15.9** Root AGENTS.md < 150 lines (tightened from ~200 during M15). No duplicated rules between the root and app AGENTS.md (apps link instead).
 - **AC-M15.10** Docs contain no secrets, no personal paths and no tool-state references (.omc, .recall…).
 
 ### Docs
