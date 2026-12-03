@@ -5,7 +5,8 @@
  *   1. Links: every relative link resolves to a tracked file, and every #anchor to a
  *      heading in the target. External http(s) links are skipped (flaky in CI).
  *   2. Scripts: every `pnpm <script>` / `pnpm --filter <ws> <script>` inside code
- *      exists in that package.json (CHANGELOG.md is history, so it is skipped).
+ *      exists in that package.json. History is skipped: CHANGELOG.md, ADRs and
+ *      milestones (they may name scripts of pruned modules).
  *   3. Env: every key in the .env.example files is listed in the app's
  *      "Environment" table, and every key in that table is read by an env schema.
  *      Container-only keys (docker/{mongo,postgres}.env.example) must be in README.md.
@@ -174,7 +175,7 @@ export function checkDocs(root, files, tracked) {
         }
       }
 
-      if (file === 'CHANGELOG.md') return;
+      if (file === 'CHANGELOG.md' || /^docs\/(adr\/\d{4}-|milestones\/)/.test(file)) return;
       for (const part of codeParts) {
         for (const m of part.matchAll(
           /\bpnpm\s+(?:(?:--filter[= ]|-F\s*)(\S+)\s+)?(?:run\s+)?([a-z][\w:.-]*)/g,
