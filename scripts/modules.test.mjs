@@ -359,6 +359,25 @@ describe('modules.mjs apply', () => {
     }
   });
 
+  it('strips # marker regions in a Dockerfile', () => {
+    const root = makeTempFixture();
+    try {
+      const dockerfile = join(root, 'web/Dockerfile');
+      writeFileSync(
+        dockerfile,
+        'FROM node\n# @module:auth\nENV SECRET=x\n# @end-module:auth\nRUN keep\n',
+      );
+      const manifestPath = join(root, 'modules.json');
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      manifest.modules.find((m) => m.name === 'auth').markers.push('web/Dockerfile');
+      writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+      assert.equal(run(root, ['apply', '--db=mongo', '--without=auth']).code, 0);
+      assert.equal(readFileSync(dockerfile, 'utf8'), 'FROM node\nRUN keep\n');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('strips JSX marker regions in .tsx files', () => {
     const root = makeTempFixture();
     try {

@@ -14,7 +14,9 @@ export default defineConfig({
   ],
   test: {
     include: ['src/**/*.spec.ts'],
+    // @module:db-mongo
     // First run downloads the mongodb-memory-server binary.
+    // @end-module:db-mongo
     hookTimeout: 120000,
     testTimeout: 30000,
     coverage: {
@@ -31,7 +33,9 @@ export default defineConfig({
         'src/**/*.spec.ts',
         'src/**/testing/**',
         'src/**/*.contract.ts',
+        // @module:db-mongo
         'src/infra/database/mongo/sync-indexes.ts',
+        // @end-module:db-mongo
         'src/**/index.ts',
       ],
       reporter: ['text', 'json-summary'],

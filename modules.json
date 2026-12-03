@@ -24,7 +24,8 @@
         "compose.dev.yaml",
         "compose.yaml",
         "docker/api.env.example",
-        "apps/api/src/modules/auth/auth.module.ts"
+        "apps/api/src/modules/auth/auth.module.ts",
+        "apps/api/vitest.config.mts"
       ],
       "deps": {
         "api": ["mongoose"],
@@ -125,10 +126,13 @@
         "apps/web/.env.example",
         "docker/web.env.example",
         "apps/web/vitest.config.ts",
+        "apps/web/e2e/env.ts",
         "apps/web/next.config.ts",
         "apps/web/src/app/(public)/layout.tsx",
         "turbo.json",
-        "packages/contracts/tsdown.config.ts"
+        "packages/contracts/tsdown.config.ts",
+        "compose.yaml",
+        "apps/web/Dockerfile"
       ],
       "deps": {
         "api": ["@nestjs/jwt", "argon2"],

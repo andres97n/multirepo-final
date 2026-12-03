@@ -20,13 +20,14 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm fetch
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --offline --frozen-lockfile
 
 FROM deps AS build
-ARG APP_ORIGIN=http://localhost:3000
 ARG API_URL=http://api:3001
+# @module:auth
+ARG APP_ORIGIN=http://localhost:3000
 # Build-only placeholder: next.config.ts validates env at build time. It is never
 # set in the runtime stage, so it does not ship in the image.
-ENV APP_ORIGIN=${APP_ORIGIN} \
-  API_URL=${API_URL} \
-  SESSION_SECRET=docker-build-only-session-secret-not-used-at-runtime \
+ENV APP_ORIGIN=${APP_ORIGIN} SESSION_SECRET=docker-build-only-session-secret-not-used-at-runtime
+# @end-module:auth
+ENV API_URL=${API_URL} \
   NEXT_TELEMETRY_DISABLED=1 \
   TURBO_TELEMETRY_DISABLED=1
 COPY --from=pruner /repo/out/full/ ./
