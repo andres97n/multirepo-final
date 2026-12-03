@@ -2,7 +2,7 @@
 
 | Field      | Value                                                     |
 | ---------- | --------------------------------------------------------- |
-| Status     | In progress (agent tests AC-M15.7/8 pending)              |
+| Status     | Done                                                      |
 | Depends on | M01–M14                                                   |
 | PRD refs   | §8 fork model, NFR-MAINT-3, NFR-DX-1, NFR-DX-2, NFR-SEC-6 |
 | Axes       | 8 (Documentation for AI), cross-cutting                   |
@@ -79,6 +79,12 @@ pnpm docs:check          # links + scripts + env vars
 wc -l AGENTS.md
 # Run the agent tests in AC-M15.7/8 in a clean clone and record the results in docs/perf or the PR description
 ```
+
+## Agent test results
+
+- First run on `e5898a3`: AC-M15.7 passed. AC-M15.8 failed: `docs:check` needed a script edit (ADRs and milestones name scripts of pruned modules), `dev:db` started mongo on Postgres, and the scaffold skill named `seed:admin` without auth and omitted `pnpm format`.
+- Fixes on branch `fix/m15-agent-findings`.
+- Rerun 2026-12-03: AC-M15.8 passed (Postgres without auth, docs and skills only, no script edits). `lint`, `typecheck`, `test:coverage`, `build`, `test:e2e`, `test:e2e:web`, `docs:check`, `modules:check` and `format:check` are green.
 
 ## ADRs produced
 
