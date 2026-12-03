@@ -1,8 +1,13 @@
 # apps/api
 
-NestJS 11 / Express 5 API. No auth yet; it owns validated config,
-contract-based validation, a uniform error envelope, request ids, redacted pino
-logs, baseline security middleware and the database ports + Mongo adapter.
+NestJS 11 / Express 5 API. It owns validated config, contract-based validation, a
+uniform error envelope, request ids, redacted pino logs, baseline security
+middleware, the database ports + one engine adapter, and the optional `auth` module.
+
+Repo-wide rules (contract-first, DB ports, gates, no `any`, never log secrets) live
+in the root [`AGENTS.md`](../../AGENTS.md#rules-for-agents) and
+[`docs/DEVELOPMENT-RULES.md`](../../docs/DEVELOPMENT-RULES.md); this file holds only
+api conventions.
 
 ## Folder roles
 
@@ -29,8 +34,8 @@ logs, baseline security middleware and the database ports + Mongo adapter.
   health indicator, `db:sync-indexes`. The only place `mongoose` may be imported.
   Constants live in `mongo.constants.ts`, types in `mongo.types.ts`, driver-error
   mapping in `mongo-error.mapper.ts`; `MONGO_URI` is required in production.
-- `src/infra/database/postgres/` — `@module:db-postgres` (present, **not wired** by
-  default): `PostgresDatabaseModule.forRoot()` (`DATABASE_URL`, `POSTGRES_*`),
+- `src/infra/database/postgres/` — `@module:db-postgres` (ships commented out; the
+  scaffold uncomments it): `PostgresDatabaseModule.forRoot()` (`DATABASE_URL`, `POSTGRES_*`),
   `PostgresRepository`, `PostgresQueryTranslator`, health indicator, `schema/`
   (`baseColumns`), `drizzle.config.ts` + `migrations/`. The only place `drizzle-orm`,
   `pg` and `@electric-sql/pglite` may be imported. See ADR-0005.
@@ -42,7 +47,8 @@ logs, baseline security middleware and the database ports + Mongo adapter.
    file, and merge it into `envSchema`. Production rules (`CORS_ORIGIN != "*"`,
    secrets >= 32 chars and not example values) live in the `superRefine`.
 2. Pass the fragment to the schema builder so `AppConfig` exposes the parsed value.
-3. Document the variable (with a comment) in `.env.example`.
+3. Document the variable (with a comment) in `.env.example` and add a row to
+   [Environment](#environment). `pnpm docs:check` fails until both match the schema.
 
 ## How to add a DTO from a contract schema
 
@@ -66,7 +72,7 @@ logs, baseline security middleware and the database ports + Mongo adapter.
   `pnpm --filter api db:generate` and `pnpm --filter api db:migrate` (never on boot).
   Local Postgres: `docker compose -f compose.dev.yaml up -d --wait postgres`; the app
   connects as the non-superuser `app` role (`docker/postgres/init/01-app-role.sql`).
-- Real-DB proof (migrations, boot, `/health/ready` up/down/recovery): `bash scripts/live-check/api-health.sh <mongo|postgres>`; see "Live verification" in the root `AGENTS.md`.
+- Real-DB proof (migrations, boot, `/health/ready` up/down/recovery): `bash scripts/live-check/api-health.sh <mongo|postgres>`; see [Live verification](../../docs/DEVELOPMENT-RULES.md#live-verification).
 
 ## Docker image
 
@@ -114,12 +120,52 @@ The scaffold script (M11) automates this. Running both engines at once needs an 
 - **Postgres:** `users`/`sessions` tables are in `schema/index.ts`; apply `migrations/` with `db:migrate`. Mongo: run `db:sync-indexes` on deploy.
 - **Tests:** `test/auth.e2e-spec.ts` (Mongo) and `test/auth-postgres.e2e-spec.ts` (PGlite) run the same suite `test/auth-suite.ts`. Never log passwords or tokens; log `userId` or a hashed email.
 
-## Rules
+## Environment
 
-- No `any` in `src/` (`@typescript-eslint/no-explicit-any` is `error`).
-- `@repo/contracts` is the single source of truth for HTTP shapes; never
-  redefine a shape here.
-- Never log secrets: `authorization`, `cookie`, `set-cookie`, `password`,
-  `token`, `refreshToken`, `accessToken` are redacted by the pino config.
+Read once at boot by `src/config/env.schema.ts` (core) and the module fragments
+`mongo.env.ts`, `postgres.env.ts`, `auth.env.ts`. Production rejects a missing
+required var, weak or example `*_SECRET` values and `CORS_ORIGIN=*`. Compose uses
+the same keys from `docker/api.env`.
+
+| Var                                 | Default                 | Module      | Purpose                                                |
+| ----------------------------------- | ----------------------- | ----------- | ------------------------------------------------------ |
+| `NODE_ENV`                          | `development`           | core        | `development`, `test` or `production`                  |
+| `PORT`                              | `3001`                  | core        | HTTP port                                              |
+| `TRUST_PROXY`                       | `0`                     | core        | Express trust-proxy hop count                          |
+| `CORS_ORIGIN`                       | `http://localhost:3000` | core        | comma-separated allowlist; never `*` in production     |
+| `THROTTLE_TTL_MS`                   | `60000`                 | core        | rate-limit window                                      |
+| `THROTTLE_LIMIT`                    | `100`                   | core        | requests per window per IP                             |
+| `LOG_LEVEL`                         | `info`                  | core        | pino level                                             |
+| `API_DOCS_ENABLED`                  | `false`                 | core        | serve `/api/docs` in production (always on elsewhere)  |
+| `MONGO_URI`                         | required in production  | db-mongo    | `mongodb://` or `mongodb+srv://` URL                   |
+| `MONGO_TIMEOUT_MS`                  | `3000`                  | db-mongo    | server selection and connect timeout                   |
+| `DATABASE_URL`                      | required in production  | db-postgres | `postgres://` URL of the non-superuser `app` role      |
+| `POSTGRES_POOL_MAX`                 | `10`                    | db-postgres | pool size                                              |
+| `POSTGRES_TIMEOUT_MS`               | `3000`                  | db-postgres | connect and readiness timeout                          |
+| `POSTGRES_IDLE_TIMEOUT_MS`          | `30000`                 | db-postgres | idle client timeout                                    |
+| `JWT_ACCESS_SECRET`                 | required in production  | auth        | HMAC key for access JWTs (>= 32 bytes)                 |
+| `JWT_ISSUER`                        | `multirepo-api`         | auth        | `iss` claim                                            |
+| `JWT_AUDIENCE`                      | `multirepo-web`         | auth        | `aud` claim                                            |
+| `JWT_ACCESS_TTL_SECONDS`            | `900`                   | auth        | access token lifetime                                  |
+| `REFRESH_IDLE_TTL_DAYS`             | `7`                     | auth        | session expiry after last use                          |
+| `REFRESH_FAMILY_TTL_DAYS`           | `30`                    | auth        | absolute session limit                                 |
+| `REFRESH_GRACE_SECONDS`             | `10`                    | auth        | post-rotation replay grace (max 10)                    |
+| `ARGON2_MEMORY_COST`                | `19456`                 | auth        | Argon2id memory (KiB)                                  |
+| `ARGON2_TIME_COST`                  | `2`                     | auth        | Argon2id iterations                                    |
+| `ARGON2_PARALLELISM`                | `1`                     | auth        | Argon2id lanes                                         |
+| `LOCKOUT_THRESHOLD`                 | `5`                     | auth        | failed logins before a lock                            |
+| `LOCKOUT_BASE_SECONDS`              | `60`                    | auth        | first lock length (doubles)                            |
+| `LOCKOUT_MAX_SECONDS`               | `900`                   | auth        | lock length cap                                        |
+| `AUTH_REVOCATION_CACHE_TTL_SECONDS` | `15`                    | auth        | revocation cache TTL (0 disables, max 30)              |
+| `LOGIN_THROTTLE_LIMIT`              | `10`                    | auth        | `POST /auth/login` requests per window per IP          |
+| `LOGIN_THROTTLE_TTL_MS`             | `60000`                 | auth        | login throttle window                                  |
+| `SESSION_CLEANUP_INTERVAL_MINUTES`  | `60`                    | auth        | expired-session cleanup interval                       |
+| `SEED_ADMIN_EMAIL`                  | unset (prompts)         | auth        | `seed:admin` email                                     |
+| `SEED_ADMIN_PASSWORD`               | unset (prompts)         | auth        | `seed:admin` password; never keep a real one in a file |
+
+## Local conventions
+
+- Redacted log keys (pino config): `authorization`, `cookie`, `set-cookie`,
+  `password`, `token`, `refreshToken`, `accessToken`.
 - Compression is deliberately off (JSON API behind a reverse proxy that does
   gzip); revisit only with a measured reason.

@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+**Format.** One section per release, `## [x.y.z] - YYYY-MM-DD`, newest first. Each entry names its commit and sits under one of four category headings, which tell a child project whether to pull it (see [docs/FORKING.md](docs/FORKING.md#read-the-changelog)):
+
+- `### Security`: vulnerability fixes, critical dependency bumps, hardening. Almost always propagate.
+- `### Tooling`: lint, TypeScript, Turbo, CI, scripts, perf and docs tooling. Propagate if it fits the child.
+- `### Architecture`: structure changes (module system, image layout, ports, flows). Only if the child needs it.
+- `### Base feature`: work that exists only to build and test the base. Never propagate.
+
+Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
+
+## [0.14.0] - 2026-12-03
+
+_M15: documentation complete enough for an agent to work from it alone (agent tests AC-M15.7/8 pending)._
+
+### Tooling
+
+- **15:29 — `26e7047` feat(scripts): add `pnpm docs:check`** — `scripts/docs-check.mjs`, no new dependency. It checks that relative links and heading anchors resolve and that every `pnpm` script named in the docs exists. It also checks that every `.env.example` key is in the app's `## Environment` table and every table key is read by an env schema, and that the ADR index lists every ADR. Tested by `scripts/docs-check.test.mjs`.
+- **15:29 — `4873915` ci(repo): run `docs:check` in the `quality` job and in pre-commit** for staged `*.md`. Matrix jobs skip it, because pruned trees need their docs edited first.
+- **15:29 — `c825299` chore(repo): stop ignoring the `.recall` folder.**
+
+### Architecture
+
+- **15:29 — `1fb8c4a` docs: add ARCHITECTURE, DEVELOPMENT-RULES and the ADR index; slim AGENTS.md:**
+  - New `docs/ARCHITECTURE.md` (stack, request flow, contract-first flow, auth sequence, module system with the add-a-module checklist, PRD traceability table), `docs/DEVELOPMENT-RULES.md` (do/don't per area, live verification) and `docs/adr/README.md`.
+  - `docs/FORKING.md` completed: new-project flow, selective merge vs re-scaffold, the four CHANGELOG categories with real examples, `boilerplate.version`.
+  - Root `AGENTS.md` cut from 299 to 105 lines; detail is linked. Adds the "base stays generic", ADR and docs-in-the-same-change rules. The progress table moved out; `docs/plan.md` §4 is the only one.
+  - `README.md` rewritten. Workspace `AGENTS.md` files gain `## Environment` tables and drop rules repeated from the root. The `/scaffold` skill runs `pnpm docs:check`.
+
 ## [0.13.3] - 2026-12-02
 
 _The two accepted OpenSSL CVEs are fixed._

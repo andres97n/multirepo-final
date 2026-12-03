@@ -56,6 +56,7 @@ jobs:
       commands: |
         pnpm format:check
         pnpm modules:check
+        pnpm docs:check
         pnpm perf:check
         pnpm test:scripts
         pnpm lint

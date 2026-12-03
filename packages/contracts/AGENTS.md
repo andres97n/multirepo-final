@@ -5,8 +5,8 @@ for ESM and CJS consumers.
 
 ## Contract-first rule
 
-HTTP request/response shapes are defined **here first**. `api` and `web` import
-types and schemas from `@repo/contracts`; never redefine a shape elsewhere.
+HTTP request/response shapes are defined **here first**; `api` and `web` import
+them. The full flow is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#contract-first-flow).
 
 ## Layout
 

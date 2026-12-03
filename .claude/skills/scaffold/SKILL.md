@@ -70,7 +70,9 @@ or to customize the module selection (DB engine, optional modules).
 7. **Update docs:**
    - `README.md`: replace boilerplate title/description with the app name.
    - `AGENTS.md`: adjust the "Modules" section to reflect the selected modules.
-   - Remove references to pruned modules in `apps/*/AGENTS.md`.
+   - Remove references to pruned modules in `apps/*/AGENTS.md` (including their
+     rows in the `## Environment` tables), `README.md` and `docs/`.
+   - `pnpm docs:check` must pass (it flags scripts and env vars that no longer exist).
 
 8. **Write an ADR** (using the `adr` skill):
    - File: `docs/adr/NNNN-scaffold-<app-name>.md`
