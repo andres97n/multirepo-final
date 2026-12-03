@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.13.3] - 2026-12-02
+
+_The two accepted OpenSSL CVEs are fixed._
+
+### Security
+
+- **22:10 — `966f83c` fix(docker): remove unused `libssl3t64` from the runtime images** — clears CVE-2026-107494 and CVE-2026-124709 (Trivy: 0 HIGH, 0 CRITICAL) and removes `EXC-2026-1`. Node uses its own bundled OpenSSL. `pnpm docker:smoke` fails if the library comes back. The distroless digest is updated.
+
+### Tooling
+
+- **22:10 — `6173736` docs(adr): record the `libssl3t64` removal** — ADR-0016, which partially supersedes ADR-0014.
+
 ## [0.13.2] - 2026-12-02
 
 _M14 review fixes._
