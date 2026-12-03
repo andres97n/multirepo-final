@@ -12,7 +12,7 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "dev:db": "docker compose -f compose.dev.yaml up -d --wait mongo",
+    "dev:db": "docker compose -f compose.dev.yaml up -d --wait",
     "docker:smoke": "node scripts/docker-smoke.mjs",
     "build": "turbo run build",
     "lint": "turbo run lint && eslint --max-warnings 0 scripts",
