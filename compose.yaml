@@ -29,8 +29,10 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      # @module:auth
       args:
         APP_ORIGIN: '${APP_ORIGIN:-http://localhost:3000}'
+      # @end-module:auth
     env_file: ${WEB_ENV_FILE:-docker/web.env}
     ports:
       - '127.0.0.1:${WEB_PORT:-3000}:3000'
