@@ -12,5 +12,6 @@ const isMarked = (file) => marked.has(relative(process.cwd(), file).replaceAll('
 export default {
   '*': 'prettier --write --ignore-unknown',
   '*.{ts,tsx,js,mjs,cjs}': 'eslint --fix --max-warnings 0 --no-warn-ignored',
+  '*.md': () => 'node scripts/docs-check.mjs',
   '**/*': (files) => (files.some(isMarked) ? 'node scripts/modules.mjs check' : []),
 };

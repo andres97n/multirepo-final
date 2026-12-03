@@ -12,7 +12,7 @@ Only the latest release on `main`, and `develop` while it is in progress, get se
 
 ## Secure defaults
 
-The full list is in `AGENTS.md` ("Key behaviours") and the ADRs. In short:
+The full list is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#key-behaviours) and the [ADRs](docs/adr/README.md). In short:
 
 - **Config:** env is validated at boot. Production rejects weak or example secrets and `CORS_ORIGIN=*`.
 - **Credentials:** passwords use Argon2id. Refresh tokens are opaque, rotated and stored hashed. The browser only gets an encrypted httpOnly session cookie.
