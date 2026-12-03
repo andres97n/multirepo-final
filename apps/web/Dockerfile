@@ -2,7 +2,7 @@
 # Build context is the repository root: docker build -f apps/web/Dockerfile .
 
 ARG NODE_IMAGE=node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
-ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:675c532423b908f9e56f9d60a4e62309b63cd2a3175acb90a46b96f7ee68e121
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:8beef58914f2d015cc01f24e8b004761363b7613163049cb7b751eb475cfe5a7
 
 FROM ${NODE_IMAGE} AS pruner
 WORKDIR /repo
@@ -34,6 +34,9 @@ RUN pnpm exec turbo run build --filter=web
 
 FROM ${RUNTIME_IMAGE} AS runtime
 # Distroless: no shell, no package manager, no Debian userland (drops the OS CVEs of trixie-slim; ADR-0014).
+# node bundles its own OpenSSL: drop Debian's unused libssl3t64 and its CVEs (ADR-0016).
+USER 0
+RUN ["/nodejs/bin/node", "-e", "const fs=require('node:fs');const hits=fs.globSync(['/usr/lib/*-linux-gnu/{libssl.so.3,libcrypto.so.3,engines-3,ossl-modules}','/usr/share/doc/libssl3t64','/usr/share/lintian/overrides/libssl3t64','/var/lib/dpkg/status.d/libssl3t64*']);if(!hits.length)process.exit(1);for(const p of hits)fs.rmSync(p,{recursive:true,force:true})"]
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /repo/apps/web/.next/standalone ./

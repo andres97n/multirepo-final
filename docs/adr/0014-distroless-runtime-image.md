@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-30
-- Supersedes: [ADR-0012](./0012-docker-turbo-prune-compose.md) (runtime base image only) / Superseded-by: —
+- Supersedes: [ADR-0012](./0012-docker-turbo-prune-compose.md) (runtime base image only) / Superseded-by: [ADR-0016](./0016-remove-libssl-from-runtime.md) (`libssl3t64` CVE acceptance only)
 
 ## Context
 

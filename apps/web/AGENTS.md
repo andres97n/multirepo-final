@@ -145,7 +145,7 @@ pnpm test:e2e:web:ui             # root: same, in Playwright UI mode for local d
 1. `pruner` — `turbo prune web --docker`.
 2. `deps` — `pnpm fetch` + `pnpm install --offline --frozen-lockfile` (store cache mount).
 3. `build` — `turbo run build --filter=web` with build-only env: `APP_ORIGIN` (build arg, baked into `serverActions.allowedOrigins`), `API_URL=http://api:3001` and a placeholder `SESSION_SECRET` that never reaches the runtime stage.
-4. `runtime` — `gcr.io/distroless/nodejs24-debian13:nonroot` by digest (ADR-0014), `.next/standalone` + `.next/static`, `HOSTNAME=0.0.0.0`, `USER 65532`, `HEALTHCHECK` via `/nodejs/bin/node` on `/api/health`, `CMD ["apps/web/server.js"]`.
+4. `runtime` — `gcr.io/distroless/nodejs24-debian13:nonroot` by digest (ADR-0014), with Debian's unused `libssl3t64` deleted (ADR-0016; node bundles its own OpenSSL), `.next/standalone` + `.next/static`, `HOSTNAME=0.0.0.0`, `USER 65532`, `HEALTHCHECK` via `/nodejs/bin/node` on `/api/health`, `CMD ["apps/web/server.js"]`.
 
 There is no `public/` folder; add a `COPY` for it in the runtime stage when one appears.
 
