@@ -28,15 +28,10 @@ export function sanitizeNextPath(next: string | null | undefined): string {
   if (UNSAFE_PATH_CHARS.test(next)) {
     return FALLBACK_PATH;
   }
-  try {
-    // `//evil.com` and `/\evil.com` resolve cross-origin here (the URL parser
-    // treats `\` as `/` in special schemes), absolute URLs and `javascript:`
-    // resolve to another (or the "null") origin.
-    const resolved = new URL(next, SAME_ORIGIN_BASE);
-    if (resolved.origin !== SAME_ORIGIN_BASE) {
-      return FALLBACK_PATH;
-    }
-  } catch {
+  // `//evil.com` and `/\evil.com` resolve cross-origin here (the URL parser
+  // treats `\` as `/` in special schemes), absolute URLs and `javascript:`
+  // resolve to another (or the "null") origin. Unparseable values yield `null`.
+  if (URL.parse(next, SAME_ORIGIN_BASE)?.origin !== SAME_ORIGIN_BASE) {
     return FALLBACK_PATH;
   }
   // Exactly one leading slash: `//<own-host>` would resolve same-origin but is

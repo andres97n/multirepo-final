@@ -87,7 +87,7 @@ export function LoginForm({ next }: LoginFormProps): React.ReactElement {
           className="flex flex-col gap-4"
         >
           <FormField label="Email">
-            <Input type="email" name="email" autoComplete="email" required />
+            <Input type="email" name="email" autoComplete="username" required />
           </FormField>
           <FormField label="Password">
             <Input type="password" name="password" autoComplete="current-password" required />
