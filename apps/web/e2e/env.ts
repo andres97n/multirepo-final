@@ -39,10 +39,12 @@ export const apiEnv: Record<string, string> = {
   LOG_LEVEL: 'warn',
 };
 
-/** Environment for the built web app (`next start`). */
+/** Environment for the built standalone web server. */
 export const webEnv: Record<string, string> = {
   NODE_ENV: 'production',
   PORT: String(WEB_PORT),
+  // The standalone server binds to HOSTNAME; CI runners set it to the machine name.
+  HOSTNAME: 'localhost',
   API_URL: API_URL,
   // @module:auth
   APP_ORIGIN: WEB_URL,
