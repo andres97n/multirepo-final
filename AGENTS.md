@@ -88,7 +88,7 @@ Real-database checks: [Live verification](docs/DEVELOPMENT-RULES.md#live-verific
 8. Secure by default: controls are tunable through validated env, never switchable off.
 9. **ADRs.** Write one (`/adr` skill, template `docs/adr/0000-template.md`) for a new dependency or tool, a security trade-off, a new `modules.json` module, a changed default, or any choice a later reader would question. A plain feature module needs no ADR unless it adds a dependency or a trade-off. Accepted ADRs are immutable: supersede, never rewrite.
 10. **Docs.** Update the affected docs in the same change; `pnpm docs:check` must pass.
-11. Commit or push only when the user asks (`opencode.json` denies both by default).
+11. Commit or push only when the user asks. OpenCode users should deny both in their local `opencode.json` (it is per machine and not tracked).
 
 Per-area detail: [DEVELOPMENT-RULES.md](docs/DEVELOPMENT-RULES.md).
 
