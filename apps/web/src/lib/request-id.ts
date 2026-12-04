@@ -3,6 +3,8 @@
  * `src/proxy.ts`, `src/lib/api-client.server.ts` and the client error pages.
  */
 
+import { isValidRequestId as isValidSharedRequestId } from '@repo/contracts';
+
 /** Suffix `ApiError` messages carry so `error.tsx` can show the id (prod-safe). */
 const REQUEST_ID_PATTERN = /\s*\[requestId:([A-Za-z0-9._-]+)\]\s*$/;
 
@@ -17,17 +19,15 @@ export function extractRequestIdFromMessage(message: string): string | undefined
   return REQUEST_ID_PATTERN.exec(message)?.[1];
 }
 
-const VALID_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
-
 /**
- * An incoming id is accepted when it is 1-64 chars of `[A-Za-z0-9._-]` (uuids,
- * ulids and plain trace ids like `live-check-rid-123` all pass); anything else
- * (empty, too long, `<script>`, …) is rejected and replaced. Deliberately
- * wider than the API's uuid/ulid rule: web forwards arbitrary trace ids, and
- * the API re-mints when it wants a stricter id.
+ * An incoming id is accepted when it matches the shared `@repo/contracts`
+ * rule — 1-64 chars of `[A-Za-z0-9._-]` (uuids, ulids and plain trace ids like
+ * `live-check-rid-123` all pass); anything else (empty, too long, `<script>`,
+ * …) is rejected and replaced. The api now applies the same pattern, so a web
+ * trace id survives the round trip (FR-4.3).
  */
 export function isValidRequestId(value: unknown): value is string {
-  return typeof value === 'string' && VALID_REQUEST_ID.test(value);
+  return isValidSharedRequestId(value);
 }
 
 /** Generates a fresh request id (uuid v4). */
