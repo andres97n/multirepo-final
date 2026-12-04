@@ -191,6 +191,8 @@ export class AuthService {
       // never a second rotation (FR-2.4/FR-2.8). Expired entries fall through.
       const successor = this.graceSuccessors.get(hash);
       if (successor !== undefined && successor.expiresAtMs > now.getTime()) {
+        // A user disabled or deleted inside the window gets nothing.
+        await this.activeUser(previous.userId);
         return successor.pair;
       }
     }

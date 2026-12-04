@@ -387,6 +387,21 @@ describe('AuthService.refresh (AC-M06.2, AC-M06.3, AC-M06.5)', () => {
     }
   });
 
+  it('a grace replay is refused once the user was disabled or deleted', async () => {
+    const graced = await build({ config: authTestConfig({ REFRESH_GRACE_SECONDS: 10 }) });
+    const first = await graced.service.login(loginInput(), META);
+    await graced.service.refresh(first.refreshToken, META);
+    graced.clock.advanceMs(2_000);
+    graced.users.put({ ...graced.stored, status: 'disabled' });
+    await expect(graced.service.refresh(first.refreshToken, META)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    graced.users.rows.delete(graced.stored.id);
+    await expect(graced.service.refresh(first.refreshToken, META)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
   it('three replays of the same token all get the winner pair and never revoke (FR-2.8)', async () => {
     const graced = await build({ config: authTestConfig({ REFRESH_GRACE_SECONDS: 10 }) });
     const first = await graced.service.login(loginInput(), META);
