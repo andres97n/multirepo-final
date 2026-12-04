@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { composeEnvSchema, coreEnvFragment } from '../../../config/env.schema';
-import { DATABASE_CONNECTION_NAME, DATABASE_HEALTH } from '../core/tokens';
+import { DATABASE_HEALTH } from '../core/tokens';
 import {
   createPool,
   PostgresDatabaseModule,
@@ -27,11 +27,9 @@ describe('PostgresDatabaseModule', () => {
     void pool.end();
   });
 
-  it('exports the health port and connection name', () => {
+  it('exports the health port', () => {
     const module = PostgresDatabaseModule.forRoot();
-    expect(module.exports).toEqual(
-      expect.arrayContaining([DATABASE_HEALTH, DATABASE_CONNECTION_NAME]),
-    );
+    expect(module.exports).toEqual(expect.arrayContaining([DATABASE_HEALTH]));
   });
 
   it('requires DATABASE_URL in production and validates its scheme', () => {

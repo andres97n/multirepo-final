@@ -117,10 +117,12 @@ or to customize the module selection (DB engine, optional modules).
      ADRs and `CHANGELOG.md` stay as written.
    - Remove references to pruned modules in `apps/*/AGENTS.md` (including their
      rows in the `## Environment` tables), `README.md` and `docs/`. Use these
-     checks and delete or reword each hit:
-     - postgres pick: `git grep -nIi -e mongo -e mongoose -- '*.md'`
-     - auth removed: `git grep -nIi -e auth -e session -e seed -- '*.md'`
-     - both: `git grep -nIi -e 'db:' -e 'dev:db' -- '*.md'` (check the scripts still exist)
+     checks and delete or reword each hit. After step 0's `git init` the index is
+     empty, so plain `git grep` finds nothing: scan the work tree with
+     `--no-index --exclude-standard`:
+     - postgres pick: `git grep --no-index --exclude-standard -nIi -e mongo -e mongoose -- '*.md'`
+     - auth removed: `git grep --no-index --exclude-standard -nIi -e auth -e session -e seed -- '*.md'`
+     - both: `git grep --no-index --exclude-standard -nIi -e 'db:' -e 'dev:db' -- '*.md'` (check the scripts still exist)
    - Leave history as written: `docs/adr/` and `CHANGELOG.md`.
    - Finish with `pnpm docs:check`, which must pass. It flags links, anchors and
      env rows that no longer match.

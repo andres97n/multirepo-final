@@ -6,7 +6,9 @@
 
 export const WEB_PORT = 3916;
 export const API_PORT = 3917;
+// @module:db-mongo
 export const MONGO_PORT = 27099;
+// @end-module:db-mongo
 export const POSTGRES_PORT = 5434;
 
 // Must be `localhost`: Chromium accepts the `__Host-` Secure cookie over http
@@ -18,25 +20,31 @@ export const API_URL = `http://localhost:${String(API_PORT)}`;
 export const apiEnv: Record<string, string> = {
   NODE_ENV: 'test',
   PORT: String(API_PORT),
+  // @module:db-mongo
   E2E_MONGO_PORT: String(MONGO_PORT),
   MONGO_URI: `mongodb://127.0.0.1:${String(MONGO_PORT)}/e2e`,
+  // @end-module:db-mongo
   // Postgres projects: Docker container in the private compose project `e2e`
   // (app role from docker/postgres/init). Ignored on Mongo.
   E2E_POSTGRES_PORT: String(POSTGRES_PORT),
   DATABASE_URL: `postgres://app:app@127.0.0.1:${String(POSTGRES_PORT)}/app`,
   CORS_ORIGIN: WEB_URL,
+  // @module:auth
   JWT_ACCESS_SECRET: 'e2e-jwt-access-secret-0123456789abcdefghij',
   LOCKOUT_THRESHOLD: '2',
   // High throttles: a 429 shows the same UI text and would fake the lockout test.
   LOGIN_THROTTLE_LIMIT: '1000',
+  // @end-module:auth
   THROTTLE_LIMIT: '10000',
   LOG_LEVEL: 'warn',
 };
 
-/** Environment for the built web app (`next start`). */
+/** Environment for the built standalone web server. */
 export const webEnv: Record<string, string> = {
   NODE_ENV: 'production',
   PORT: String(WEB_PORT),
+  // The standalone server binds to HOSTNAME; CI runners set it to the machine name.
+  HOSTNAME: 'localhost',
   API_URL: API_URL,
   // @module:auth
   APP_ORIGIN: WEB_URL,
