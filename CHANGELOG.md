@@ -11,6 +11,17 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.1.2] - 2026-12-04
+
+_Modern Web Guidance pass over `apps/web` and `packages/ui`._
+
+### Architecture
+
+- **14:28 — `5f55cce` refactor(ui): declare theme tokens once with light-dark() and color-scheme** — `tokens.css` declares each color once with `light-dark()` and sets `color-scheme`, so native controls and scrollbars now follow the dark theme. The root layout also emits the `color-scheme` meta tag. The build lowers `light-dark()` for older browsers.
+- **14:28 — `4a0ac4b` refactor(ui): take ref as a prop instead of forwardRef** — `Button`, `Input`, `Label` and the `Card` parts are plain function components; `ref` is a normal prop (React 19).
+- **14:29 — `99a4057` refactor(web): use URL.parse and username autocomplete on login** — the login email field uses `autocomplete="username"`; `csrf.ts` and `safe-redirect.ts` use `URL.parse` instead of `try`/`catch`.
+- **14:29 — `fd9515f` docs(ui): describe light-dark() theming and ref props** — `packages/ui/AGENTS.md` matches both changes.
+
 ## [1.1.1] - 2026-12-04
 
 _Follow-up to the v1.1.0 security review._
