@@ -9,10 +9,14 @@ minimumReleaseAge: 1440
 allowBuilds:
   '@swc/core': true
   '@scarf/scarf': false
+  # @module:auth
   # argon2 ships prebuilds; the fallback node-gyp build needs an install script.
   argon2: true
+  # @end-module:auth
+  # @module:db-mongo
   # Not enabled: the mongodb-memory-server binary downloads on first test run.
   mongodb-memory-server: false
+  # @end-module:db-mongo
   # esbuild ships prebuilt platform binaries; its install script links the
   # platform package (pulled in by vitest/vite and @tailwindcss tooling).
   esbuild: true
