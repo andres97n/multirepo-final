@@ -10,7 +10,7 @@ them. The full flow is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#co
 
 ## Layout
 
-- `src/http` — `successEnvelope`, `ErrorEnvelope`
+- `src/http` — `successEnvelope`, `ErrorEnvelope`, `REQUEST_ID_PATTERN` / `isValidRequestId` (shared by api and web)
 - `src/errors` — `ErrorCode`, `ErrorCodes`
 - `src/pagination` — `PageQuery`, `paginated`
 - `src/filters` — `filterSpec`, `FilterOps`

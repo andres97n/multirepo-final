@@ -74,6 +74,8 @@ describe('httpStatusToErrorCode', () => {
     [403, 'FORBIDDEN'],
     [404, 'NOT_FOUND'],
     [409, 'CONFLICT'],
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE'],
     [429, 'RATE_LIMITED'],
     [500, 'INTERNAL'],
     [503, 'SERVICE_UNAVAILABLE'],
@@ -158,6 +160,70 @@ describe('AllExceptionsFilter.catch', () => {
     expect(captured.status).toBe(500);
     expect(captured.body.error.code).toBe('INTERNAL');
     expect(captured.body.error.message).toBe('dev detail');
+  });
+
+  it('maps an http-errors 413 entity.too.large object to 413 PAYLOAD_TOO_LARGE without logging', () => {
+    const errors: Array<Record<string, unknown>> = [];
+    const captured: Captured = {
+      status: 0,
+      body: { error: { code: '', message: '', requestId: '' } },
+    };
+    const response = {
+      status(code: number) {
+        captured.status = code;
+        return response;
+      },
+      json(body: Captured['body']) {
+        captured.body = body;
+        return response;
+      },
+    };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ id: 'req-123', headers: {} }),
+      }),
+    } as unknown as ArgumentsHost;
+    new AllExceptionsFilter(baseConfig, {
+      error: (payload: Record<string, unknown>, msg: string) => {
+        errors.push({ ...payload, msg });
+      },
+    }).catch(
+      { status: 413, statusCode: 413, expose: true, message: 'request entity too large' },
+      host,
+    );
+    expect(captured.status).toBe(413);
+    expect(captured.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(captured.body.error.message).toBe('request entity too large');
+    expect(captured.body.error.requestId).toBe('req-123');
+    expect(errors).toHaveLength(0);
+  });
+
+  it.each([
+    [413, 'PAYLOAD_TOO_LARGE'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ] as const)('maps an exposed http-errors %i object to %s', (status, code) => {
+    const captured = runFilter({
+      statusCode: status,
+      expose: true,
+      type: status === 413 ? 'entity.too.large' : 'encoding.unsupported',
+      message: `http error ${String(status)}`,
+    });
+    expect(captured.status).toBe(status);
+    expect(captured.body.error.code).toBe(code);
+  });
+
+  it('defaults the message to "Bad request" when the exposed error has no string message', () => {
+    const captured = runFilter({ status: 415, expose: true });
+    expect(captured.status).toBe(415);
+    expect(captured.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+    expect(captured.body.error.message).toBe('Bad request');
+  });
+
+  it('still maps a non-exposed 500 http-errors object to 500 INTERNAL', () => {
+    const captured = runFilter({ status: 500, statusCode: 500, expose: false });
+    expect(captured.status).toBe(500);
+    expect(captured.body.error.code).toBe('INTERNAL');
   });
 });
 

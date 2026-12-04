@@ -299,7 +299,7 @@ export function runAuthE2eSuite(name: string, factory: AuthSuiteFactory): void {
       });
     });
 
-    it('replay inside the grace window returns a fresh pair without revoking', async () => {
+    it('replay inside the grace window returns the winner pair without revoking', async () => {
       await withContext(factory, { REFRESH_GRACE_SECONDS: '10' }, async (ctx) => {
         const email = nextEmail();
         await createUser(ctx, email);
@@ -307,16 +307,42 @@ export function runAuthE2eSuite(name: string, factory: AuthSuiteFactory): void {
         const rotated = await refreshWith(ctx, first.refreshToken);
         expect(rotated.status).toBe(200);
 
-        // Tab B replays tab A's token moments later: grace wins, nothing dies.
+        // Tab B replays tab A's token moments later: grace wins with the
+        // SAME pair the winner received, never a second rotation (FR-2.4).
         const replay = await refreshWith(ctx, first.refreshToken);
         expect(replay.status).toBe(200);
         const replayed = TokenPair.parse(replay.body);
+        expect(replayed.refreshToken).toBe(TokenPair.parse(rotated.body).refreshToken);
 
         const next = await refreshWith(ctx, replayed.refreshToken);
         expect(next.status).toBe(200);
 
         const head = await ctx.sessions.findByTokenHash(
           sha256(TokenPair.parse(next.body).refreshToken),
+        );
+        expect(head?.revokedAt).toBeNull();
+      });
+    });
+
+    it("the winner's token still refreshes after a grace replay (FR-2.4)", async () => {
+      await withContext(factory, { REFRESH_GRACE_SECONDS: '10' }, async (ctx) => {
+        const email = nextEmail();
+        await createUser(ctx, email);
+        const first = TokenPair.parse((await login(ctx, email)).body);
+        const winner = TokenPair.parse((await refreshWith(ctx, first.refreshToken)).body);
+
+        // A concurrent replay is served the winner pair; the head does NOT move.
+        const replay = TokenPair.parse((await refreshWith(ctx, first.refreshToken)).body);
+        expect(replay.refreshToken).toBe(winner.refreshToken);
+
+        // Past the grace window the pair the winner kept is still the head:
+        // refreshing with it succeeds instead of revoking the family (the
+        // spurious-logout path the old re-rotation caused).
+        ctx.clock.advanceMs(11_000);
+        const after = await refreshWith(ctx, winner.refreshToken);
+        expect(after.status).toBe(200);
+        const head = await ctx.sessions.findByTokenHash(
+          sha256(TokenPair.parse(after.body).refreshToken),
         );
         expect(head?.revokedAt).toBeNull();
       });
@@ -596,6 +622,32 @@ export function runAuthE2eSuite(name: string, factory: AuthSuiteFactory): void {
           expect(users.status).toBe(401);
           const health = await request(ctx.app.getHttpServer()).get('/api/v1/health/live');
           expect(health.status).toBe(200);
+        },
+      );
+    });
+
+    it('with TRUST_PROXY=1 the login throttle is per client IP, not per BFF (FR-2.6)', async () => {
+      await withContext(
+        factory,
+        { TRUST_PROXY: '1', LOGIN_THROTTLE_LIMIT: '2', LOGIN_THROTTLE_TTL_MS: '60000' },
+        async (ctx) => {
+          const email = nextEmail('xff');
+          await createUser(ctx, email);
+          const from = (ip: string): Promise<request.Response> =>
+            request(ctx.app.getHttpServer())
+              .post('/api/v1/auth/login')
+              .set('X-Forwarded-For', ip)
+              .send({ email, password: PASSWORD });
+
+          expect((await from('203.0.113.1')).status).toBe(200);
+          expect((await from('203.0.113.1')).status).toBe(200);
+          // Third attempt from the same client IP: blocked.
+          const blocked = await from('203.0.113.1');
+          expect(blocked.status).toBe(429);
+          expect(asErrorEnvelope(blocked.body).error.code).toBe('RATE_LIMITED');
+
+          // A different client IP keeps its own bucket (FR-2.6).
+          expect((await from('203.0.113.2')).status).toBe(200);
         },
       );
     });

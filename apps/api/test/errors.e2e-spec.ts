@@ -51,6 +51,18 @@ describe('errors (AC-M03.2, AC-M03.3, AC-M03.4)', () => {
     await app.close();
   });
 
+  it('oversized JSON body -> 413 PAYLOAD_TOO_LARGE envelope with requestId', async () => {
+    const app = await buildApp([TestOnlyController]);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/test-only/items')
+      .send({ name: 'x'.repeat(128 * 1024) });
+    const envelope = asErrorEnvelope(res.body);
+    expect(res.status).toBe(413);
+    expect(envelope.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(envelope.error.requestId).toBe(res.headers['x-request-id']);
+    await app.close();
+  });
+
   it('unknown route -> 404 NOT_FOUND with the same id in the body and header', async () => {
     const app = await buildApp();
     const res = await request(app.getHttpServer()).get('/api/v1/nope');
@@ -66,8 +78,10 @@ describe('errors (AC-M03.2, AC-M03.3, AC-M03.4)', () => {
       {
         NODE_ENV: 'production',
         CORS_ORIGIN: 'https://example.com',
+        // @module:auth
         // The wired auth fragment requires a strong JWT secret in production.
         JWT_ACCESS_SECRET: 'Zq8vK2mXr9LpT4wYc7NbH3sFj6DgA1eU',
+        // @end-module:auth
       },
       async () => {
         const app = await buildApp([TestOnlyController]);

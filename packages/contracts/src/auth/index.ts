@@ -17,7 +17,7 @@ export const PASSWORD_POLICY = {
 
 export const LoginInput = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
-  password: z.string().min(1),
+  password: z.string().min(1).max(PASSWORD_POLICY.maxLength),
 });
 
 export type LoginInput = z.infer<typeof LoginInput>;

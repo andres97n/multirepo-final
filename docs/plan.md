@@ -1,6 +1,6 @@
 # Development Plan — `multirepo-final`
 
-Status: **Draft — awaiting approval** · Date: 2026-11-13 · Requirements: [prd.md](./prd.md)
+Status: **Approved — all milestones done, v1.0.0 released** · Date: 2026-11-13 · Requirements: [prd.md](./prd.md)
 
 Each milestone is small and leaves the repo **green**: lint, typecheck, test and build all pass. Each task has a "done when" check. No milestone starts until the previous one is green and committed.
 
@@ -137,7 +137,7 @@ M00 → M01 ─┬→ M02 → M03 ─┬→ M04 → M05 → M06 ─┐
 
 - M07 can run in parallel with M02–M06.
 - Docs grow in every milestone; M15 finalizes them.
-- ADR numbering follows milestone order (0001 in M01 … 0013 in M14).
+- ADR numbers follow the order decisions are made (0001 in M01, 0015 in M14, 0016 in M15/M16); see [adr/README.md](./adr/README.md).
 
 ## 5. Milestone file template
 

@@ -76,11 +76,49 @@ export function isApiUnreachable(error: unknown): boolean {
   );
 }
 
+/** Client context of the browser request behind the BFF (PRD FR-2.6). */
+export interface ClientInfo {
+  ip: string | null;
+  userAgent: string | null;
+}
+
+/**
+ * Rightmost x-forwarded-for entry (the hop that reached Next), else x-real-ip,
+ * else null; plus user-agent. Values are trimmed.
+ */
+export function clientInfoFromHeaders(headers: Headers): ClientInfo {
+  let ip: string | null = null;
+  const forwarded = headers.get('x-forwarded-for');
+  if (forwarded !== null) {
+    const parts = forwarded.split(',');
+    const rightmost = parts[parts.length - 1]?.trim();
+    if (rightmost !== undefined && rightmost.length > 0) {
+      ip = rightmost;
+    }
+  }
+  if (ip === null) {
+    const real = headers.get('x-real-ip')?.trim();
+    if (real !== undefined && real.length > 0) {
+      ip = real;
+    }
+  }
+  const userAgent = headers.get('user-agent')?.trim() ?? null;
+  return { ip, userAgent };
+}
+
+/** IP shapes worth forwarding: IPv4/IPv6 text only, bounded length. */
+const CLIENT_IP_PATTERN = /^[0-9A-Fa-f:.]{1,64}$/;
+
 export interface ApiRequestOptions {
   /** Explicit outgoing request id (tests); otherwise forwarded from the incoming request. */
   requestId?: string;
   /** Access token sent as `authorization: Bearer <token>` (BFF auth calls). */
   token?: string;
+  /**
+   * Browser client context to forward as `x-forwarded-for` / `user-agent` so
+   * the api throttles and audits per client, not per BFF (PRD FR-2.6).
+   */
+  client?: ClientInfo;
   /** Overrides `env.API_TIMEOUT_MS`. */
   timeoutMs?: number;
   /** Fetch cache mode; defaults to `no-store` (server-side BFF calls are never cached). */
@@ -129,6 +167,16 @@ async function apiRequest<T>(
   };
   if (options.token !== undefined) {
     requestHeaders['authorization'] = `Bearer ${options.token}`;
+  }
+  if (options.client !== undefined) {
+    const ip = options.client.ip?.trim() ?? '';
+    if (CLIENT_IP_PATTERN.test(ip)) {
+      requestHeaders['x-forwarded-for'] = ip;
+    }
+    const userAgent = options.client.userAgent?.trim() ?? '';
+    if (userAgent.length > 0) {
+      requestHeaders['user-agent'] = userAgent;
+    }
   }
   if (body !== undefined) {
     requestHeaders['content-type'] = 'application/json';

@@ -11,6 +11,36 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.1.0] - 2026-12-04
+
+_Post-release review of v1.0.0 against `docs/prd.md`: two auth defects, a 500 on oversized bodies, logging gaps and module-system leftovers are fixed, and the docs match the code again._
+
+### Security
+
+- **11:24 — `519059e` fix(auth): re-serve the winner's pair on refresh grace and forward the client** — inside `REFRESH_GRACE_SECONDS`, a replayed refresh token receives the exact pair from the winning rotation (a per-process cache keyed by the old token hash) instead of rotating again. Parallel refreshes no longer log users out, and three of them no longer revoke the family. Replay-path family revocations also invalidate the revocation cache. `auth-proxy.ts` deduplicates in-flight refreshes. `apiGet`/`apiPost` take `client: { ip, userAgent }`: login, logout and refresh send the rightmost `x-forwarded-for` (IPv4/IPv6 only) and `user-agent`, so the login throttle is per client again and sessions record the real client. The env examples set `TRUST_PROXY=1`; web must run behind one reverse proxy. [ADR-0017](docs/adr/0017-refresh-grace-winner-pair-and-client-ip.md).
+- **11:24 — `3e2d6cd` fix(contracts): cap the login password at the policy maximum** — over-long input never reaches Argon2.
+- **11:24 — `1621cfc` fix(api): return 413 and 415 envelopes for body-parser errors** — body-parser errors with `expose: true` and a 4xx status keep their status. New codes `PAYLOAD_TOO_LARGE` and `UNSUPPORTED_MEDIA_TYPE` in `@repo/contracts`. They used to be logged as 500 `INTERNAL`.
+- **11:24 — `d545e32` fix(api): redact nested secrets, hashes and connection URIs in logs** — `REDACT_PATHS` covers top-level and depth-2 `password`/`token`/`refreshToken`/`accessToken`, `passwordHash`/`tokenHash`, `JWT_ACCESS_SECRET`/`SESSION_SECRET`/`MONGO_URI`/`DATABASE_URL` and `x-api-key`.
+- **11:24 — `ceaecc3` fix(web): reject weak session secrets in production like the api** — under 32 bytes, `example`/`changeme`/`placeholder`, or fewer than 8 distinct characters.
+
+### Architecture
+
+- **11:24 — `b228511` feat(contracts): share one request-id rule between web and api** — `REQUEST_ID_PATTERN` / `isValidRequestId` (1-64 chars of `[A-Za-z0-9._-]`). The api now echoes trace ids like `live-check-rid-123` instead of replacing them.
+- **11:24 — `55680d1` feat(api): bind userId to every log line after auth** — `JwtAuthGuard` calls `PinoLogger.assign({ userId })`.
+- **11:24 — `ed91d4e` fix(api): add Mongo auth timestamps and the roles default** — users get `createdAt`/`updatedAt` and a `roles` default of `['user']`; sessions get `createdAt`. As on Postgres, timestamps stay in the DB and are not mapped onto entities.
+- **11:24 — `c18c50b` fix(repo): move leftover module references into marker regions** — the Postgres e2e env and teardown (`apps/web/e2e/env.ts`, `global-teardown.ts`), the engine check in `apps/api/scripts/e2e-server.mjs`, the JWT secret in two api e2e specs and `/login` in the web security spec now sit in their module regions and are listed in `modules.json`. A manual Mongo → Postgres switch also uncomments the two web e2e regions (`apps/api/AGENTS.md`). The security spec proves `/about` stays prerendered with the nonce-less CSP while `/` gets a nonce (NFR-SEC-3).
+- **11:24 — `1180177` docs(adr): record refresh grace, client ip forwarding and plain success bodies** — [ADR-0018](docs/adr/0018-plain-success-bodies.md) records the M14 decision; the PRD's envelope requirement now applies to errors only.
+
+### Tooling
+
+- **11:24 — `5ec7fac` fix(scripts): reject unknown --without names in modules:apply** — `validateWithout` exits 1 before any file changes, naming the module or pointing DB engines to `--db`. A second `apply` on a pruned tree uses `--db` alone.
+- **11:24 — `4a5b58b` ci: prove all four module combos as pruned trees** — `mongo+auth` joins both CI matrix jobs. `pnpm modules:matrix` also runs the api e2e tests.
+- **11:24 — `e9780dd` chore(repo): make pnpm add write exact versions** — `savePrefix: ''` in `pnpm-workspace.yaml`.
+
+### Base feature
+
+- **11:24 — `91c2dab` docs: align the PRD, plan, milestones and agent docs with the code** — PRD and plan marked Approved; the PRD says ESLint 10 (ADR-0001), plain success bodies (ADR-0018) and the reverse-proxy requirement (ADR-0017). M00/M01/M16 statuses fixed. `AGENTS.md` and `docs/ARCHITECTURE.md` say `opencode.json` is per machine and untracked. `boilerplate.version` is `1.1.0`.
+
 ## [1.0.0] - 2026-12-03
 
 _M16: v1 acceptance. Every PRD §9 criterion was proven from a clean state on Windows and in Linux CI. The evidence is in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md)._

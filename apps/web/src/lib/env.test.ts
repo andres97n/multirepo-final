@@ -232,5 +232,55 @@ describe('parseEnv (auth)', () => {
 
     expect(env.SESSION_SECRET).toContain('example');
   });
+
+  it('rejects a changeme-looking secret in production, naming the variable only', () => {
+    const value = 'changeme-but-long-enough-to-pass-the-length-check';
+    let message = '';
+    try {
+      parseEnv(authEnv({ NODE_ENV: 'production', SESSION_SECRET: value }));
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('SESSION_SECRET');
+    expect(message).not.toContain(value);
+    expect(message).not.toContain('changeme');
+  });
+
+  it('rejects a low-entropy secret (32 identical chars) in production', () => {
+    const value = 'a'.repeat(32);
+    let message = '';
+    try {
+      parseEnv(authEnv({ NODE_ENV: 'production', SESSION_SECRET: value }));
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('SESSION_SECRET');
+    expect(message).not.toContain('aaaa');
+  });
+
+  it('rejects a secret shorter than 32 bytes in production', () => {
+    expect(() =>
+      parseEnv(authEnv({ NODE_ENV: 'production', SESSION_SECRET: 'too-short' })),
+    ).toThrow(/SESSION_SECRET/);
+  });
+
+  it('rejects a weak SESSION_SECRET_PREVIOUS too (same rule)', () => {
+    expect(() =>
+      parseEnv(
+        authEnv({
+          NODE_ENV: 'production',
+          SESSION_SECRET_PREVIOUS: 'placeholder-but-long-enough-to-pass-length-x',
+        }),
+      ),
+    ).toThrow(/SESSION_SECRET_PREVIOUS/);
+  });
+
+  it('accepts a random 43-char base64url secret in production', () => {
+    const value = 'x8K2mVq0Lp7rTnWjYc1BhA3sFj6DgAeU9ZqXvKmNpQw';
+
+    expect(
+      parseEnv(authEnv({ NODE_ENV: 'production', SESSION_SECRET: value })).SESSION_SECRET,
+    ).toBe(value);
+  });
 });
 // @end-module:auth

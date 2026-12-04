@@ -44,10 +44,29 @@ describe('requestIdMiddleware', () => {
     expect(nextCalls).toBe(1);
   });
 
+  it('echoes a plain trace id like the web forwards (FR-4.3)', () => {
+    const { req, header, idInsideContext } = run('live-check-rid-123');
+    expect(req.id).toBe('live-check-rid-123');
+    expect(header).toBe('live-check-rid-123');
+    expect(idInsideContext).toBe('live-check-rid-123');
+  });
+
   it('replaces an invalid x-request-id with a fresh valid id', () => {
     const { req, header } = run('<script>');
     expect(req.id).toBeTruthy();
     expect(req.id).not.toBe('<script>');
+    expect(header).toBe(req.id);
+  });
+
+  it.each([
+    ['a'.repeat(65), '65 characters'],
+    ['id with spaces', 'spaces'],
+    ['', 'empty string'],
+  ])('replaces an x-request-id with %s by a generated uuid v7', (incoming) => {
+    const { req, header } = run(incoming);
+    expect(req.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
     expect(header).toBe(req.id);
   });
 

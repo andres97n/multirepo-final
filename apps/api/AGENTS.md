@@ -97,6 +97,8 @@ Exactly one engine is wired per app. To switch Mongo → Postgres, touch only th
 
 1. In `src/app.module.ts`, `src/config/env.schema.ts` (three regions) comment out the
    `db-mongo` regions and uncomment the `db-postgres` ones.
+   For the web e2e run, also uncomment the `db-postgres` regions in
+   `apps/web/e2e/env.ts` and `apps/web/e2e/global-teardown.ts`.
 2. In `.env`, drop `MONGO_*` and set `DATABASE_URL` (see the `db-postgres` block of
    `.env.example`); `DATABASE_URL` is required in production.
 3. Start Postgres (`docker compose -f compose.dev.yaml up -d --wait postgres`) and run
@@ -130,45 +132,53 @@ Read once at boot by `src/config/env.schema.ts` (core) and the module fragments
 required var, weak or example `*_SECRET` values and `CORS_ORIGIN=*`. Compose uses
 the same keys from `docker/api.env`.
 
-| Var                                 | Default                 | Module      | Purpose                                                |
-| ----------------------------------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `NODE_ENV`                          | `development`           | core        | `development`, `test` or `production`                  |
-| `PORT`                              | `3001`                  | core        | HTTP port                                              |
-| `TRUST_PROXY`                       | `0`                     | core        | Express trust-proxy hop count                          |
-| `CORS_ORIGIN`                       | `http://localhost:3000` | core        | comma-separated allowlist; never `*` in production     |
-| `THROTTLE_TTL_MS`                   | `60000`                 | core        | rate-limit window                                      |
-| `THROTTLE_LIMIT`                    | `100`                   | core        | requests per window per IP                             |
-| `LOG_LEVEL`                         | `info`                  | core        | pino level                                             |
-| `API_DOCS_ENABLED`                  | `false`                 | core        | serve `/api/docs` in production (always on elsewhere)  |
-| `MONGO_URI`                         | required in production  | db-mongo    | `mongodb://` or `mongodb+srv://` URL                   |
-| `MONGO_TIMEOUT_MS`                  | `3000`                  | db-mongo    | server selection and connect timeout                   |
-| `DATABASE_URL`                      | required in production  | db-postgres | `postgres://` URL of the non-superuser `app` role      |
-| `POSTGRES_POOL_MAX`                 | `10`                    | db-postgres | pool size                                              |
-| `POSTGRES_TIMEOUT_MS`               | `3000`                  | db-postgres | connect and readiness timeout                          |
-| `POSTGRES_IDLE_TIMEOUT_MS`          | `30000`                 | db-postgres | idle client timeout                                    |
-| `JWT_ACCESS_SECRET`                 | required in production  | auth        | HMAC key for access JWTs (>= 32 bytes)                 |
-| `JWT_ISSUER`                        | `multirepo-api`         | auth        | `iss` claim                                            |
-| `JWT_AUDIENCE`                      | `multirepo-web`         | auth        | `aud` claim                                            |
-| `JWT_ACCESS_TTL_SECONDS`            | `900`                   | auth        | access token lifetime                                  |
-| `REFRESH_IDLE_TTL_DAYS`             | `7`                     | auth        | session expiry after last use                          |
-| `REFRESH_FAMILY_TTL_DAYS`           | `30`                    | auth        | absolute session limit                                 |
-| `REFRESH_GRACE_SECONDS`             | `10`                    | auth        | post-rotation replay grace (max 10)                    |
-| `ARGON2_MEMORY_COST`                | `19456`                 | auth        | Argon2id memory (KiB)                                  |
-| `ARGON2_TIME_COST`                  | `2`                     | auth        | Argon2id iterations                                    |
-| `ARGON2_PARALLELISM`                | `1`                     | auth        | Argon2id lanes                                         |
-| `LOCKOUT_THRESHOLD`                 | `5`                     | auth        | failed logins before a lock                            |
-| `LOCKOUT_BASE_SECONDS`              | `60`                    | auth        | first lock length (doubles)                            |
-| `LOCKOUT_MAX_SECONDS`               | `900`                   | auth        | lock length cap                                        |
-| `AUTH_REVOCATION_CACHE_TTL_SECONDS` | `15`                    | auth        | revocation cache TTL (0 disables, max 30)              |
-| `LOGIN_THROTTLE_LIMIT`              | `10`                    | auth        | `POST /auth/login` requests per window per IP          |
-| `LOGIN_THROTTLE_TTL_MS`             | `60000`                 | auth        | login throttle window                                  |
-| `SESSION_CLEANUP_INTERVAL_MINUTES`  | `60`                    | auth        | expired-session cleanup interval                       |
-| `SEED_ADMIN_EMAIL`                  | unset (prompts)         | auth        | `seed:admin` email                                     |
-| `SEED_ADMIN_PASSWORD`               | unset (prompts)         | auth        | `seed:admin` password; never keep a real one in a file |
+| Var                                 | Default                 | Module      | Purpose                                                                        |
+| ----------------------------------- | ----------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `NODE_ENV`                          | `development`           | core        | `development`, `test` or `production`                                          |
+| `PORT`                              | `3001`                  | core        | HTTP port                                                                      |
+| `TRUST_PROXY`                       | `0`                     | core        | Express trust-proxy hop count; the examples set `1` for the BFF hop (ADR-0017) |
+| `CORS_ORIGIN`                       | `http://localhost:3000` | core        | comma-separated allowlist; never `*` in production                             |
+| `THROTTLE_TTL_MS`                   | `60000`                 | core        | rate-limit window                                                              |
+| `THROTTLE_LIMIT`                    | `100`                   | core        | requests per window per IP                                                     |
+| `LOG_LEVEL`                         | `info`                  | core        | pino level                                                                     |
+| `API_DOCS_ENABLED`                  | `false`                 | core        | serve `/api/docs` in production (always on elsewhere)                          |
+| `MONGO_URI`                         | required in production  | db-mongo    | `mongodb://` or `mongodb+srv://` URL                                           |
+| `MONGO_TIMEOUT_MS`                  | `3000`                  | db-mongo    | server selection and connect timeout                                           |
+| `DATABASE_URL`                      | required in production  | db-postgres | `postgres://` URL of the non-superuser `app` role                              |
+| `POSTGRES_POOL_MAX`                 | `10`                    | db-postgres | pool size                                                                      |
+| `POSTGRES_TIMEOUT_MS`               | `3000`                  | db-postgres | connect and readiness timeout                                                  |
+| `POSTGRES_IDLE_TIMEOUT_MS`          | `30000`                 | db-postgres | idle client timeout                                                            |
+| `JWT_ACCESS_SECRET`                 | required in production  | auth        | HMAC key for access JWTs (>= 32 bytes)                                         |
+| `JWT_ISSUER`                        | `multirepo-api`         | auth        | `iss` claim                                                                    |
+| `JWT_AUDIENCE`                      | `multirepo-web`         | auth        | `aud` claim                                                                    |
+| `JWT_ACCESS_TTL_SECONDS`            | `900`                   | auth        | access token lifetime                                                          |
+| `REFRESH_IDLE_TTL_DAYS`             | `7`                     | auth        | session expiry after last use                                                  |
+| `REFRESH_FAMILY_TTL_DAYS`           | `30`                    | auth        | absolute session limit                                                         |
+| `REFRESH_GRACE_SECONDS`             | `10`                    | auth        | post-rotation replay grace (max 10)                                            |
+| `ARGON2_MEMORY_COST`                | `19456`                 | auth        | Argon2id memory (KiB)                                                          |
+| `ARGON2_TIME_COST`                  | `2`                     | auth        | Argon2id iterations                                                            |
+| `ARGON2_PARALLELISM`                | `1`                     | auth        | Argon2id lanes                                                                 |
+| `LOCKOUT_THRESHOLD`                 | `5`                     | auth        | failed logins before a lock                                                    |
+| `LOCKOUT_BASE_SECONDS`              | `60`                    | auth        | first lock length (doubles)                                                    |
+| `LOCKOUT_MAX_SECONDS`               | `900`                   | auth        | lock length cap                                                                |
+| `AUTH_REVOCATION_CACHE_TTL_SECONDS` | `15`                    | auth        | revocation cache TTL (0 disables, max 30)                                      |
+| `LOGIN_THROTTLE_LIMIT`              | `10`                    | auth        | `POST /auth/login` requests per window per IP                                  |
+| `LOGIN_THROTTLE_TTL_MS`             | `60000`                 | auth        | login throttle window                                                          |
+| `SESSION_CLEANUP_INTERVAL_MINUTES`  | `60`                    | auth        | expired-session cleanup interval                                               |
+| `SEED_ADMIN_EMAIL`                  | unset (prompts)         | auth        | `seed:admin` email                                                             |
+| `SEED_ADMIN_PASSWORD`               | unset (prompts)         | auth        | `seed:admin` password; never keep a real one in a file                         |
 
 ## Local conventions
 
-- Redacted log keys (pino config): `authorization`, `cookie`, `set-cookie`,
-  `password`, `token`, `refreshToken`, `accessToken`.
+- Redacted log keys (`REDACT_PATHS` in `src/infra/logger/logger.module.ts`):
+  `authorization`, `cookie`, `set-cookie`, `x-api-key`; `password`,
+  `passwordHash`, `token`, `tokenHash`, `refreshToken`, `accessToken` at the top
+  level and depth 1-2; `JWT_ACCESS_SECRET`, `SESSION_SECRET`, `MONGO_URI`,
+  `DATABASE_URL` at depth 1. Pino wildcards match one level each: add a path
+  when a secret can sit deeper.
+- `JwtAuthGuard` calls `PinoLogger.assign({ userId })`, so every log line after
+  auth carries `userId`.
+- Body-parser errors with `expose: true` and a 4xx status keep that status
+  (413 `PAYLOAD_TOO_LARGE`, 415 `UNSUPPORTED_MEDIA_TYPE`, …).
 - Compression is deliberately off (JSON API behind a reverse proxy that does
   gzip); revisit only with a measured reason.

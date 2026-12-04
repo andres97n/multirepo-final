@@ -15,7 +15,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('./lib/env', () => ({ env: mocks.env }));
-vi.mock('./lib/api-client.server', () => ({ apiPost: mocks.apiPost }));
+vi.mock('./lib/api-client.server', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./lib/api-client.server')>();
+  return { ...actual, apiPost: mocks.apiPost };
+});
 
 import { authProxy } from './lib/auth-proxy';
 import {

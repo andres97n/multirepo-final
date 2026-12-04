@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { test, expect } from '../fixtures';
 
-// /login is a public page only when the auth module is installed; without it
-// the route is a 404 and still goes through the proxy, so it is checked too.
-const PAGES = ['/', '/about', '/does-not-exist', '/login'];
+const PAGES = ['/', '/about', '/does-not-exist'];
+// @module:auth
+// /login is a public page only when the auth module is installed.
+PAGES.push('/login');
+// @end-module:auth
 
 for (const path of PAGES) {
   // The auto `violations` fixture asserts no CSP violation once the page settles.
@@ -12,6 +17,32 @@ for (const path of PAGES) {
     expect(response?.headers()['content-security-policy']).toBeDefined();
   });
 }
+
+// NFR-SEC-3: the proxy excludes static routes, so they must stay prerendered
+// and get the nonce-less (static) CSP from next.config.ts `headers()`.
+test('/about is prerendered and served the static CSP', async ({ request }) => {
+  // The e2e run serves the production build (playwright.config.ts webServer).
+  const manifestPath = fileURLToPath(
+    new URL('../../.next/prerender-manifest.json', import.meta.url),
+  );
+  const prerender = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+    routes?: Record<string, unknown>;
+  };
+  expect(prerender.routes?.['/about']).toBeDefined();
+
+  const staticCsp = (await request.get('/about')).headers()['content-security-policy'];
+  expect(staticCsp).toBeDefined();
+  const scriptSrc = staticCsp
+    ?.split(';')
+    .find((directive) => directive.trim().startsWith('script-src'));
+  expect(scriptSrc).toContain("'unsafe-inline'");
+  expect(staticCsp).not.toContain('nonce-');
+
+  // / is dynamic (it fetches the api health server-side) and runs through
+  // src/proxy.ts, which sets the per-request nonce CSP.
+  const dynamicCsp = (await request.get('/')).headers()['content-security-policy'];
+  expect(dynamicCsp).toContain('nonce-');
+});
 
 test('the violation detector reports a blocked image', async ({ page, violations }) => {
   await page.goto('/');

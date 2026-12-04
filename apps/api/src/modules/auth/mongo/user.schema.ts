@@ -11,14 +11,17 @@ export type UserDocument = MongoDocument<User>;
  * (specs) or `db:sync-indexes` (deploy), never relied on in production boot.
  */
 export function createUserSchema(): Schema<UserDocument> {
-  return new Schema<UserDocument>({
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
-    roles: { type: [String], required: true, enum: Role.options },
-    status: { type: String, required: true, enum: UserStatus.options },
-    failedLoginCount: { type: Number, required: true, default: 0 },
-    lockedUntil: { type: Date, default: null },
-  });
+  return new Schema<UserDocument>(
+    {
+      email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+      passwordHash: { type: String, required: true },
+      roles: { type: [String], required: true, enum: Role.options, default: ['user'] },
+      status: { type: String, required: true, enum: UserStatus.options },
+      failedLoginCount: { type: Number, required: true, default: 0 },
+      lockedUntil: { type: Date, default: null },
+    },
+    { timestamps: true },
+  );
 }
 
 /** Registers (or reuses) the `User` model on the given connection. */
