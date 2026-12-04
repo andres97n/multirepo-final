@@ -1,20 +1,13 @@
+import { isValidRequestId } from '@repo/contracts';
 import { v7 as uuidv7 } from 'uuid';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ULID_PATTERN = /^[0-9a-hjkmnp-tv-z]{26}$/i;
-const MAX_LENGTH = 64;
-
 /**
- * An incoming request id is accepted only when it is a uuid or a ulid and no
- * longer than 64 characters; anything else (e.g. a long string or `<script>`)
- * is rejected.
+ * The shared rule from `@repo/contracts` (FR-4.3): 1-64 chars of
+ * `[A-Za-z0-9._-]`, so uuids, ulids and plain trace ids (as forwarded by the
+ * web) are echoed while anything hostile (e.g. `<script>`) or oversized is
+ * rejected.
  */
-export function isValidRequestId(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_LENGTH) {
-    return false;
-  }
-  return UUID_PATTERN.test(value) || ULID_PATTERN.test(value);
-}
+export { isValidRequestId };
 
 export function generateRequestId(): string {
   return uuidv7();

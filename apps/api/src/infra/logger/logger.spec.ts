@@ -69,6 +69,77 @@ describe('pino redaction (AC-M03.9)', () => {
   });
 });
 
+describe('pino redaction (M4 extended paths)', () => {
+  function logged(obj: Record<string, unknown>): Record<string, unknown> {
+    const { stream, lines } = capture();
+    const logger = pino({ level: 'info', redact: redactConfig }, stream);
+    logger.info(obj, 'redaction check');
+    return JSON.parse(lines.join('')) as Record<string, unknown>;
+  }
+
+  it('redacts a top-level password', () => {
+    const line = logged({ password: 'top-level-password' });
+    expect(line.password).toBe('[REDACTED]');
+    expect(JSON.stringify(line)).not.toContain('top-level-password');
+  });
+
+  it('redacts depth-1 passwordHash and tokenHash', () => {
+    const user = logged({ user: { passwordHash: 'hash-a' } });
+    expect((user.user as Record<string, unknown>).passwordHash).toBe('[REDACTED]');
+    const session = logged({ session: { tokenHash: 'hash-b' } });
+    expect((session.session as Record<string, unknown>).tokenHash).toBe('[REDACTED]');
+  });
+
+  it('redacts depth-2 password and refreshToken (body.user.*)', () => {
+    const line = logged({
+      body: { user: { password: 'deep-password', refreshToken: 'deep-refresh' } },
+    });
+    const body = line.body as { user: Record<string, unknown> };
+    expect(body.user.password).toBe('[REDACTED]');
+    expect(body.user.refreshToken).toBe('[REDACTED]');
+    expect(JSON.stringify(line)).not.toContain('deep-password');
+    expect(JSON.stringify(line)).not.toContain('deep-refresh');
+  });
+
+  it('redacts top-level token, refreshToken, accessToken, passwordHash and tokenHash', () => {
+    const line = logged({
+      token: 't-1',
+      refreshToken: 't-2',
+      accessToken: 't-3',
+      passwordHash: 't-4',
+      tokenHash: 't-5',
+    });
+    for (const key of ['token', 'refreshToken', 'accessToken', 'passwordHash', 'tokenHash']) {
+      expect(line[key], key).toBe('[REDACTED]');
+    }
+    expect(JSON.stringify(line)).not.toMatch(/t-[1-5]/);
+  });
+
+  it('redacts secret and connection-uri env keys at depth 1', () => {
+    const line = logged({
+      env: {
+        JWT_ACCESS_SECRET: 'secret-value-1',
+        SESSION_SECRET: 'secret-value-2',
+        MONGO_URI: 'mongodb://user:pass@host:27017/db',
+        DATABASE_URL: 'postgres://user:pass@host:5432/db',
+      },
+    });
+    const env = line.env as Record<string, unknown>;
+    for (const key of ['JWT_ACCESS_SECRET', 'SESSION_SECRET', 'MONGO_URI', 'DATABASE_URL']) {
+      expect(env[key], key).toBe('[REDACTED]');
+    }
+    expect(JSON.stringify(line)).not.toContain('secret-value-1');
+    expect(JSON.stringify(line)).not.toContain('user:pass@');
+  });
+
+  it('redacts req.headers["x-api-key"]', () => {
+    const line = logged({ req: { headers: { 'x-api-key': 'api-key-secret' } } });
+    const headers = (line.req as { headers: Record<string, unknown> }).headers;
+    expect(headers['x-api-key']).toBe('[REDACTED]');
+    expect(JSON.stringify(line)).not.toContain('api-key-secret');
+  });
+});
+
 describe('request log JSON shape (AC-M03.14)', () => {
   it('emits single-line JSON with level, time, requestId, req, res and responseTime', () => {
     const { stream, lines } = capture();

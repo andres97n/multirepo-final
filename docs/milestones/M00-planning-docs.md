@@ -27,7 +27,7 @@ Write down what the boilerplate is and how it will be built, before any code exi
 - [x] Write `docs/prd.md`.
 - [x] Write `docs/plan.md`.
 - [x] Split milestones into `docs/milestones/*.md` with acceptance criteria.
-- [ ] Owner approval.
+- [x] Owner approval.
 
 ## Deliverables
 

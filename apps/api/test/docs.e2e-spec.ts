@@ -11,8 +11,10 @@ function hasHealthSchema(body: unknown): boolean {
 const production = {
   NODE_ENV: 'production',
   CORS_ORIGIN: 'https://example.com',
+  // @module:auth
   // The wired auth fragment requires a strong JWT secret in production.
   JWT_ACCESS_SECRET: 'Zq8vK2mXr9LpT4wYc7NbH3sFj6DgA1eU',
+  // @end-module:auth
 };
 
 describe('OpenAPI docs (AC-M03.7)', () => {

@@ -6,8 +6,8 @@
  * For each combo (mongo, mongo+auth, postgres, postgres+auth) it creates a
  * detached git worktree of HEAD, runs `modules.mjs apply`, then the gates:
  * install (lockfile re-resolved, since pruned deps change it), lint,
- * typecheck, test, build and the matching Playwright project. Postgres combos
- * need Docker. The worktree is always removed.
+ * typecheck, test, api e2e tests, build and the matching Playwright project.
+ * Postgres combos need Docker. The worktree is always removed.
  *
  * It tests the COMMITTED tree (HEAD), not uncommitted changes.
  * Usage: pnpm modules:matrix [label ...]   e.g. `pnpm modules:matrix postgres`
@@ -27,6 +27,7 @@ const GATES = [
   ['lint'],
   ['typecheck'],
   ['test'],
+  ['test:e2e'],
   ['build'],
   ['test:e2e:web'],
 ];

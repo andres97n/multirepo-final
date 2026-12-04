@@ -5,6 +5,19 @@ import { z } from 'zod';
 const sessionSecret = z.string().refine((value) => new TextEncoder().encode(value).length >= 32, {
   message: 'must be at least 32 bytes',
 });
+
+/** Mirrors the api rule (`apps/api/src/config/env.schema.ts`): length, example words, entropy. */
+const SECRET_MIN_BYTES = 32;
+const EXAMPLE_SECRET_PATTERN = /(example|changeme|change-me|placeholder)/i;
+const SECRET_MIN_DISTINCT_CHARS = 8;
+
+function isWeakSecret(value: string): boolean {
+  return (
+    new TextEncoder().encode(value).length < SECRET_MIN_BYTES ||
+    EXAMPLE_SECRET_PATTERN.test(value) ||
+    new Set(value).size < SECRET_MIN_DISTINCT_CHARS
+  );
+}
 // @end-module:auth
 
 /**
@@ -45,14 +58,15 @@ export function parseEnv(source: unknown): WebEnv {
   const result = envSchema.safeParse(source);
   if (result.success) {
     // @module:auth
-    // Example-looking secrets are rejected in production (values are never
-    // echoed; only the variable NAMES appear in the error).
+    // Weak secrets (example-looking, too short, low-entropy) are rejected in
+    // production (values are never echoed; only the variable NAMES appear in
+    // the error). Same rule the api enforces on `*_SECRET` values.
     const secrets: Array<[string, string | undefined]> = [
       ['SESSION_SECRET', result.data.SESSION_SECRET],
       ['SESSION_SECRET_PREVIOUS', result.data.SESSION_SECRET_PREVIOUS],
     ];
     const weakSecrets = secrets
-      .filter(([, value]) => value !== undefined && value.toLowerCase().includes('example'))
+      .filter(([, value]) => value !== undefined && isWeakSecret(value))
       .map(([name]) => name);
     if (result.data.NODE_ENV === 'production' && weakSecrets.length > 0) {
       throw new Error(`Invalid environment variables: ${weakSecrets.join(', ')}`);

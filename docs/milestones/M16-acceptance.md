@@ -2,7 +2,7 @@
 
 | Field      | Value                                  |
 | ---------- | -------------------------------------- |
-| Status     | Done (tag pending)                     |
+| Status     | Done (tagged `v1.0.0`)                 |
 | Depends on | M00–M15                                |
 | PRD refs   | §9 acceptance criteria (1–6), all NFRs |
 | Axes       | 1–8                                    |

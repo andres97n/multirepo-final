@@ -10,6 +10,8 @@ describe('ErrorCode', () => {
     'CONFLICT',
     'RATE_LIMITED',
     'SERVICE_UNAVAILABLE',
+    'PAYLOAD_TOO_LARGE',
+    'UNSUPPORTED_MEDIA_TYPE',
     'INTERNAL',
   ])('accepts %s', (code) => {
     expect(ErrorCode.parse(code)).toBe(code);
@@ -30,6 +32,8 @@ describe('ErrorCodes', () => {
       CONFLICT: 'CONFLICT',
       RATE_LIMITED: 'RATE_LIMITED',
       SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+      PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+      UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
       INTERNAL: 'INTERNAL',
     });
   });

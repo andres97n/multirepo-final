@@ -2,7 +2,7 @@
 
 | Field      | Value                                                     |
 | ---------- | --------------------------------------------------------- |
-| Status     | Not started                                               |
+| Status     | Done                                                      |
 | Depends on | [M00](./M00-planning-docs.md)                             |
 | PRD refs   | NFR-QUAL-1, NFR-QUAL-3, NFR-QUAL-4, NFR-MAINT-3, NFR-DX-1 |
 | Axes       | 3 (Monorepo), 4 (Quality)                                 |

@@ -92,7 +92,7 @@ multirepo-final/
 ├─ scripts/                    modules, docs-check, ci-*, audit-gate, docker-smoke, perf/, live-check/
 ├─ .github/workflows/ci.yml    calls the reusable workflows in platform-config (pinned by SHA)
 ├─ .security/exceptions.json · .gitleaks.toml · renovate.json
-├─ .claude/skills/{scaffold,adr} · opencode.json
+├─ .claude/skills/{scaffold,adr} (OpenCode reads them natively; `opencode.json` is per machine)
 └─ docs/                       prd · plan · milestones/ · adr/ · ARCHITECTURE · DEVELOPMENT-RULES · FORKING · perf/
 ```
 
@@ -103,13 +103,13 @@ Per-workspace detail: [apps/api](../apps/api/AGENTS.md), [apps/web](../apps/web/
 A server-rendered page that reads data:
 
 1. **Browser → web.** `src/proxy.ts` runs for dynamic routes. It validates or generates `x-request-id`, builds the per-request CSP nonce and security headers, and (with `auth`) checks the session cookie and refreshes the access token if needed.
-2. **web → api.** A Server Component or route handler calls `apiGet` / `apiPost` from `src/lib/api-client.server.ts`. It sends `Authorization: Bearer <access token>` and `x-request-id`, applies `API_TIMEOUT_MS`, and parses the response with the `@repo/contracts` schema. The browser never calls the api (`connect-src 'self'`).
+2. **web → api.** A Server Component or route handler calls `apiGet` / `apiPost` from `src/lib/api-client.server.ts`. It sends `Authorization: Bearer <access token>` and `x-request-id` (plus the client IP as `x-forwarded-for` and its `user-agent` on login, refresh and logout, [ADR-0017](adr/0017-refresh-grace-winner-pair-and-client-ip.md)), applies `API_TIMEOUT_MS`, and parses the response with the `@repo/contracts` schema. The browser never calls the api (`connect-src 'self'`).
 3. **api middleware.** Request-id middleware stores the id in AsyncLocalStorage (every log line carries it), then helmet, CORS allowlist and the throttler run.
 4. **Guards** (with `auth`). The global `JwtAuthGuard` verifies the JWT and checks the session is not revoked; `RolesGuard` checks `@Roles(...)`. `@Public()` opts a route out.
 5. **Validation.** The global `ZodValidationPipe` validates body, query and params against DTOs built from contract schemas (`createZodDto`).
 6. **Controller → service (only when there is logic beyond the port) → port.** Services and controllers depend on the `Repository` port from `infra/database/core`; filters and sort fields are whitelisted per repository. `UsersController` calls its repository port directly.
 7. **Adapter → DB.** The active adapter translates the query, runs it and maps driver errors to `DbError`s.
-8. **Response.** Success bodies are the plain payload of the route's contract schema, with no wrapper: `@ZodResponse` serializes what the handler returns. A paginated list is `{ items, page, limit, total }` (the `paginated()` helper in `@repo/contracts`). The `successEnvelope()` helper (`{ data, meta? }`) exists in contracts, but no route uses it. Any error becomes `{ error: { code, message, details?, requestId } }` in `AllExceptionsFilter`: `DbNotFound` → 404, `DbConflict` → 409 with `details.field`, invalid input → 400, DB down → 503. A driver error never leaks.
+8. **Response.** Success bodies are the plain payload of the route's contract schema, with no wrapper: `@ZodResponse` serializes what the handler returns. A paginated list is `{ items, page, limit, total }` (the `paginated()` helper in `@repo/contracts`). The `successEnvelope()` helper (`{ data, meta? }`) exists in contracts, but no route uses it. Any error becomes `{ error: { code, message, details?, requestId } }` in `AllExceptionsFilter`: `DbNotFound` → 404, `DbConflict` → 409 with `details.field`, invalid input → 400, an oversized body → 413 `PAYLOAD_TOO_LARGE`, an unsupported body encoding → 415 `UNSUPPORTED_MEDIA_TYPE`, DB down → 503. Any other non-HTTP error is a logged 500 `INTERNAL`. A driver error never leaks.
 
 ## Contract-first flow
 
@@ -168,8 +168,8 @@ Design: [ADR-0011](./adr/0011-module-manifest-marker-pruning.md).
 - **Markers.** Whole-line regions: `// @module:<name>` … `// @end-module:<name>` in TS/JS/JSONC, `# @module:<name>` … `# @end-module:<name>` in YAML/env. Regions may nest. Plain JSON has no comments, so the manifest covers `package.json`.
 - **Inactive engine.** `db-postgres` ships commented out inside its regions (commented TS, commented `KEY=value` lines). Choosing it uncomments them. Its regions hold nothing else.
 - **Check.** `pnpm modules:check`: schema, paths, balanced regions, known names, orphan markers, `requires` cycles, valid default selection; errors as `file:line`. lint-staged runs it for marked files.
-- **Apply.** `pnpm modules:apply --db=<mongo|postgres> [--without=auth] [--dry-run]` deletes removed modules' paths, strips their regions, drops kept modules' marker lines, prunes `package.json` deps/scripts/exports and rewrites `modules.json`. Idempotent. Then `pnpm install`; on Postgres also `pnpm --filter api db:generate`.
-- **Matrix.** `pnpm modules:matrix [combo]` proves the four combos in git worktrees of HEAD (lint, typecheck, test, build, Playwright; Docker for Postgres).
+- **Apply.** `pnpm modules:apply --db=<mongo|postgres> [--without=auth] [--dry-run]` deletes removed modules' paths, strips their regions, drops kept modules' marker lines, prunes `package.json` deps/scripts/exports and rewrites `modules.json`. `--without` accepts only optional modules still in the manifest: an unknown name or a DB engine exits 1 before any file changes. A second run with `--db` alone changes nothing. Then `pnpm install`; on Postgres also `pnpm --filter api db:generate`.
+- **Matrix.** `pnpm modules:matrix [combo]` proves the four combos in git worktrees of HEAD (lint, typecheck, test, api e2e tests, build, Playwright; Docker for Postgres). CI runs the same four combos as pruned trees when a change touches the module system, nightly and on manual dispatch.
 - **Scaffold.** The `/scaffold` skill interviews, runs `apply` (dry-run first), writes `.env` secrets, runs the gates and writes an ADR. See [FORKING.md](./FORKING.md).
 
 ### Adding an optional module
@@ -200,7 +200,7 @@ Checklist for a feature that is part of the app itself, with or without a `modul
 
 - **Config.** Env is validated with Zod at boot (api) and at boot and `next build` (web). Production rejects weak or example secrets, missing required vars and `CORS_ORIGIN=*`. Variables: [api](../apps/api/AGENTS.md#environment), [web](../apps/web/AGENTS.md#environment).
 - **Errors.** One error envelope everywhere (see [Request flow](#request-flow)).
-- **Observability.** `x-request-id` is validated or generated, propagated web → api and echoed back. Logs are JSON lines with `requestId` (and `userId` with auth); authorization headers, cookies, passwords and tokens are redacted. `/api/v1/health/live` checks only the process; `/api/v1/health/ready` checks the active DB. The web health route is `/api/health`.
+- **Observability.** `x-request-id` is validated or generated, propagated web → api and echoed back. Web and api share one rule from `@repo/contracts` (`REQUEST_ID_PATTERN`: 1-64 chars of `[A-Za-z0-9._-]`), so an external trace id survives the round trip. Logs are JSON lines with `requestId`; with auth, the guard binds `userId` to every later line of the request. Authorization headers, cookies, `x-api-key`, passwords, password and token hashes, tokens, secrets and DB URIs are redacted, at the top level and up to two levels deep. `/api/v1/health/live` checks only the process; `/api/v1/health/ready` checks the active DB. The web health route is `/api/health`.
 - **Data access.** Features use the core ports only. Filters accept whitelisted fields and the operators `eq ne in gt gte lt lte contains`; `contains` input is escaped. Every adapter passes the shared repository contract suite. Postgres migrations run only through explicit commands, never on boot; Mongo indexes sync with `db:sync-indexes` on deploy.
 - **Web security.** Security headers everywhere. CSP with nonces on dynamic routes and a tested nonce-less policy on static routes ([ADR-0008](./adr/0008-csp-static-vs-dynamic-routes.md), [ADR-0010](./adr/0010-dynamic-global-not-found.md)). No `NEXT_PUBLIC_*` variables.
 - **Containers.** `turbo prune` multi-stage builds onto a distroless, non-root runtime with `HEALTHCHECK`; base images pinned by digest; DB users are least-privilege ([ADR-0012](./adr/0012-docker-turbo-prune-compose.md), [ADR-0014](./adr/0014-distroless-runtime-image.md), [ADR-0016](./adr/0016-remove-libssl-from-runtime.md)).
