@@ -9,7 +9,7 @@ import {
 import mongoose, { type Connection } from 'mongoose';
 import { Logger } from 'nestjs-pino';
 import { APP_CONFIG, type AppConfig } from '../../../config/app-config';
-import { DATABASE_CONNECTION_NAME, DATABASE_HEALTH } from '../core/tokens';
+import { DATABASE_HEALTH } from '../core/tokens';
 import { MongoHealthIndicator } from './mongo-health.indicator';
 import { DEFAULT_MONGO_URI, MONGO_CONNECTION, MONGO_RUNTIME } from './mongo.constants';
 import type { MongoConfig } from './mongo.env';
@@ -115,11 +115,10 @@ export class MongoDatabaseModule {
           inject: [MONGO_RUNTIME],
           useFactory: (runtime: MongoRuntime): Connection => runtime.connection,
         },
-        { provide: DATABASE_CONNECTION_NAME, useValue: DATABASE_CONNECTION_NAME },
         { provide: DATABASE_HEALTH, useClass: MongoHealthIndicator },
         MongoConnectionLifecycle,
       ],
-      exports: [MONGO_CONNECTION, DATABASE_HEALTH, DATABASE_CONNECTION_NAME],
+      exports: [MONGO_CONNECTION, DATABASE_HEALTH],
     };
   }
 }
