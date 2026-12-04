@@ -11,6 +11,14 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.1.1] - 2026-12-04
+
+_Follow-up to the v1.1.0 security review._
+
+### Security
+
+- **13:00 — `64efea2` fix(auth): refuse the cached grace pair to disabled or deleted users** — a replay inside `REFRESH_GRACE_SECONDS` returned the winner's cached pair without checking the user, so a user disabled within those 10 s still received tokens. The cached path now calls `activeUser()` like the other refresh paths. `apps/api/AGENTS.md` now states the rule for disabling a user: set `status` and revoke all of the user's sessions, because the guard checks sessions, not user status.
+
 ## [1.1.0] - 2026-12-04
 
 _Post-release review of v1.0.0 against `docs/prd.md`: two auth defects, a 500 on oversized bodies, logging gaps and module-system leftovers are fixed, and the docs match the code again._
