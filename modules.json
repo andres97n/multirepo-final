@@ -67,7 +67,9 @@
         "compose.dev.yaml",
         "compose.yaml",
         "docker/api.env.example",
-        "apps/api/src/modules/auth/auth.module.ts"
+        "apps/api/src/modules/auth/auth.module.ts",
+        "apps/web/e2e/env.ts",
+        "apps/web/e2e/global-teardown.ts"
       ],
       "deps": {
         "api": ["drizzle-orm", "pg"],
@@ -104,6 +106,7 @@
         "apps/web/src/lib/session.ts",
         "apps/web/src/lib/session.test.ts",
         "apps/web/src/lib/auth-proxy.ts",
+        "apps/web/src/lib/auth-proxy.test.ts",
         "apps/web/src/lib/csrf.ts",
         "apps/web/src/lib/csrf.test.ts",
         "apps/web/src/lib/safe-redirect.ts",
@@ -125,6 +128,7 @@
         "apps/web/src/proxy.test.ts",
         "apps/web/src/lib/env.schema.ts",
         "apps/web/src/lib/env.test.ts",
+        "apps/web/src/lib/auth-proxy.test.ts",
         "apps/web/.env.example",
         "docker/web.env.example",
         "apps/web/vitest.config.ts",
@@ -135,7 +139,10 @@
         "packages/contracts/tsdown.config.ts",
         "compose.yaml",
         "apps/web/Dockerfile",
-        "pnpm-workspace.yaml"
+        "pnpm-workspace.yaml",
+        "apps/api/test/docs.e2e-spec.ts",
+        "apps/api/test/errors.e2e-spec.ts",
+        "apps/web/e2e/shared/security.spec.ts"
       ],
       "deps": {
         "api": ["@nestjs/jwt", "argon2"],
