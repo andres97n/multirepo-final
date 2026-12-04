@@ -2,6 +2,7 @@ import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
+import type { PinoLogger } from 'nestjs-pino';
 import { ConflictError, NotFoundError } from '../../infra/database/core/errors';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { Session } from './auth.types';
@@ -54,6 +55,7 @@ function buildGuard(options: {
   tokens: TokenService;
   request: Record<string, unknown>;
   findById: ReturnType<typeof vi.fn>;
+  assign: ReturnType<typeof vi.fn>;
 } {
   const sessions = new FakeSessionsRepository();
   const findById = vi.fn((): Promise<Session> => {
@@ -73,51 +75,60 @@ function buildGuard(options: {
   const reflector = {
     getAllAndOverride: () => options.isPublic === true,
   } as unknown as Reflector;
-  const guard = new JwtAuthGuard(reflector, tokens, sessions, cache);
+  const assign = vi.fn();
+  const pinoLogger = { assign } as unknown as PinoLogger;
+  const guard = new JwtAuthGuard(reflector, tokens, sessions, cache, pinoLogger);
   const bearer = `Bearer ${tokens.signAccess({ sub: 'user-1', roles: ['user'], sid: 'session-1' })}`;
   const request: Record<string, unknown> = { headers: { authorization: bearer } };
-  return { guard, tokens, request, findById };
+  return { guard, tokens, request, findById, assign };
 }
 
 describe('JwtAuthGuard', () => {
   it('lets @Public() routes through without touching the token', async () => {
-    const { guard } = buildGuard({ isPublic: true });
+    const { guard, assign } = buildGuard({ isPublic: true });
     const request: Record<string, unknown> = { headers: {} };
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
     expect(request.user).toBeUndefined();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('rejects missing and malformed Authorization headers', async () => {
     for (const headers of [{}, { authorization: 'Token abc' }, { authorization: 'Basic abc' }]) {
-      const { guard } = buildGuard({ session: session() });
+      const { guard, assign } = buildGuard({ session: session() });
       await expect(guard.canActivate(contextFor({ headers }))).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
+      expect(assign).not.toHaveBeenCalled();
     }
   });
 
   it('rejects tokens that fail verification', async () => {
-    const { guard, tokens } = buildGuard({ session: session() });
+    const { guard, tokens, assign } = buildGuard({ session: session() });
     vi.spyOn(tokens, 'verifyAccess').mockReturnValue(null);
     await expect(
       guard.canActivate(contextFor({ headers: { authorization: 'Bearer forged' } })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('attaches req.user from the verified claims for an active session', async () => {
-    const { guard, request } = buildGuard({ session: session() });
+    const { guard, request, assign } = buildGuard({ session: session() });
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
     expect(request.user).toEqual({ id: 'user-1', roles: ['user'], sid: 'session-1' });
+    // Every later log line in the request must carry userId (FR-4.2).
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith({ userId: 'user-1' });
   });
 
   it('rejects revoked sessions', async () => {
-    const { guard, request } = buildGuard({
+    const { guard, request, assign } = buildGuard({
       session: session({ revokedAt: new Date('2026-11-22T12:00:00.000Z') }),
     });
     await expect(guard.canActivate(contextFor(request))).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
     expect(request.user).toBeUndefined();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('treats unknown (NotFoundError) session ids as revoked', async () => {
