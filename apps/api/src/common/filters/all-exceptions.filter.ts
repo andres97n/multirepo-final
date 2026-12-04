@@ -23,6 +23,8 @@ const STATUS_TO_CODE: Readonly<Record<number, ErrorCode>> = {
   [HttpStatus.NOT_FOUND]: ErrorCodes.NOT_FOUND,
   [HttpStatus.CONFLICT]: ErrorCodes.CONFLICT,
   [HttpStatus.TOO_MANY_REQUESTS]: ErrorCodes.RATE_LIMITED,
+  [HttpStatus.PAYLOAD_TOO_LARGE]: ErrorCodes.PAYLOAD_TOO_LARGE,
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: ErrorCodes.UNSUPPORTED_MEDIA_TYPE,
   [HttpStatus.SERVICE_UNAVAILABLE]: ErrorCodes.SERVICE_UNAVAILABLE,
 };
 
@@ -46,6 +48,38 @@ function toZodError(exception: unknown): ZodError | undefined {
     return inner instanceof ZodError ? inner : undefined;
   }
   return undefined;
+}
+
+/**
+ * Express `http-errors` objects (e.g. body-parser's `entity.too.large`) are not
+ * `HttpException`s: Nest's `mapExternalException` only maps `SyntaxError` and
+ * `URIError`, so they arrive here raw. A client error the library explicitly
+ * exposed (`expose === true`, status 400..499) is safe to pass through with its
+ * own status and message.
+ */
+function toClientHttpError(e: unknown): { status: number; message: string } | undefined {
+  if (e === null || typeof e !== 'object') {
+    return undefined;
+  }
+  const error = e as {
+    status?: unknown;
+    statusCode?: unknown;
+    expose?: unknown;
+    message?: unknown;
+  };
+  if (error.expose !== true) {
+    return undefined;
+  }
+  const status =
+    typeof error.status === 'number'
+      ? error.status
+      : typeof error.statusCode === 'number'
+        ? error.statusCode
+        : undefined;
+  if (status === undefined || status < 400 || status > 499) {
+    return undefined;
+  }
+  return { status, message: typeof error.message === 'string' ? error.message : 'Bad request' };
 }
 
 @Catch()
@@ -72,6 +106,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let details: unknown;
 
     const zodError = toZodError(exception);
+    const clientHttpError = toClientHttpError(exception);
     if (zodError) {
       status = HttpStatus.BAD_REQUEST;
       code = ErrorCodes.VALIDATION_FAILED;
@@ -103,6 +138,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (isServerError) {
         this.logger.error({ err: exception, requestId }, 'HttpException 5xx');
       }
+    } else if (clientHttpError !== undefined) {
+      // Expressed http-errors 4xx (body-parser 413/415, …): client-safe, not logged.
+      status = clientHttpError.status;
+      code = httpStatusToErrorCode(status);
+      message = clientHttpError.message;
     } else {
       status = HttpStatus.INTERNAL_SERVER_ERROR;
       code = ErrorCodes.INTERNAL;
