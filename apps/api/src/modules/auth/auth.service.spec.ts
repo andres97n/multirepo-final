@@ -355,13 +355,83 @@ describe('AuthService.refresh (AC-M06.2, AC-M06.3, AC-M06.5)', () => {
     // Tab B arrives with the old token right after tab A rotated it.
     graced.clock.advanceMs(5_000);
     const replayed = await graced.service.refresh(first.refreshToken, META);
-    expect(replayed.refreshToken).not.toBe(second.refreshToken);
+    // The replay gets the winner's pair, not a second rotation (FR-2.4).
+    expect(replayed.refreshToken).toBe(second.refreshToken);
     for (const session of graced.sessions.rows.values()) {
       expect(session.revokedAt).toBeNull();
     }
-    // The replayed pair is valid and the family head moved on: nothing was punished.
+    // The family head never moved: refreshing with it moves it on normally.
     graced.clock.advanceMs(1_000);
-    await expect(graced.service.refresh(replayed.refreshToken, META)).resolves.toBeDefined();
+    const next = await graced.service.refresh(replayed.refreshToken, META);
+    expect(next.refreshToken).not.toBe(second.refreshToken);
+  });
+
+  it('a grace replay returns exactly the winner pair without rotating again (FR-2.4)', async () => {
+    const graced = await build({ config: authTestConfig({ REFRESH_GRACE_SECONDS: 10 }) });
+    const first = await graced.service.login(loginInput(), META);
+    const rotate = vi.spyOn(graced.sessions, 'rotate');
+    const p1 = await graced.service.refresh(first.refreshToken, META);
+    expect(rotate).toHaveBeenCalledTimes(1);
+    graced.clock.advanceMs(5_000);
+    const replayed = await graced.service.refresh(first.refreshToken, META);
+    expect(replayed.refreshToken).toBe(p1.refreshToken);
+    expect(replayed.accessToken).toBe(p1.accessToken);
+    expect(rotate).toHaveBeenCalledTimes(1);
+    // Past the grace window the winner token is still the head: it rotates
+    // fine and nothing was revoked — no spurious logout (FR-2.4/FR-2.8).
+    graced.clock.advanceMs(6_000);
+    const next = await graced.service.refresh(p1.refreshToken, META);
+    expect(next.refreshToken).not.toBe(p1.refreshToken);
+    for (const session of graced.sessions.rows.values()) {
+      expect(session.revokedAt).toBeNull();
+    }
+  });
+
+  it('three replays of the same token all get the winner pair and never revoke (FR-2.8)', async () => {
+    const graced = await build({ config: authTestConfig({ REFRESH_GRACE_SECONDS: 10 }) });
+    const first = await graced.service.login(loginInput(), META);
+    const rotate = vi.spyOn(graced.sessions, 'rotate');
+    const revokeFamily = vi.spyOn(graced.sessions, 'revokeFamily');
+    const p1 = await graced.service.refresh(first.refreshToken, META);
+    const replayA = await graced.service.refresh(first.refreshToken, META);
+    graced.clock.advanceMs(3_000);
+    const replayB = await graced.service.refresh(first.refreshToken, META);
+    expect(replayA.refreshToken).toBe(p1.refreshToken);
+    expect(replayB.refreshToken).toBe(p1.refreshToken);
+    expect(rotate).toHaveBeenCalledTimes(1);
+    expect(revokeFamily).not.toHaveBeenCalled();
+  });
+
+  it('the revoke after the grace window also invalidates the revocation cache (A2)', async () => {
+    const graced = await build({ config: authTestConfig({ REFRESH_GRACE_SECONDS: 10 }) });
+    const invalidate = vi.spyOn(graced.revocationCache, 'invalidate');
+    const first = await graced.service.login(loginInput(), META);
+    const session = [...graced.sessions.rows.values()][0];
+    expect(session).toBeDefined();
+    await graced.service.refresh(first.refreshToken, META);
+    graced.clock.advanceMs(11_000); // outside the grace: plain reuse
+    await expect(graced.service.refresh(first.refreshToken, META)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(invalidate).toHaveBeenCalledWith(String(session?.id));
+  });
+
+  it('an expired grace entry is ignored and a lost head race revokes and invalidates (A2)', async () => {
+    const graced = await build({ config: authTestConfig({ REFRESH_GRACE_SECONDS: 10 }) });
+    const invalidate = vi.spyOn(graced.revocationCache, 'invalidate');
+    const first = await graced.service.login(loginInput(), META);
+    const head = [...graced.sessions.rows.values()][0];
+    expect(head).toBeDefined();
+    await graced.service.refresh(first.refreshToken, META); // rotates at T0
+    graced.clock.advanceMs(10_000); // boundary: in-window, but the cached entry expired
+    graced.sessions.failNextRotate = true; // the head moved again underneath us
+    await expect(graced.service.refresh(first.refreshToken, META)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    for (const session of graced.sessions.rows.values()) {
+      expect(session.revokedAt).not.toBeNull();
+    }
+    expect(invalidate).toHaveBeenCalledWith(String(head?.id));
   });
 
   it('revokes the family when the replay lands after the grace window', async () => {

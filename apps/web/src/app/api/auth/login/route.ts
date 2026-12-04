@@ -1,7 +1,7 @@
 import { LoginInput, TokenPair } from '@repo/contracts/auth';
 import type { ErrorCode } from '@repo/contracts';
 
-import { ApiError, apiPost } from '../../../../lib/api-client.server';
+import { ApiError, apiPost, clientInfoFromHeaders } from '../../../../lib/api-client.server';
 import { withCsrf } from '../../../../lib/csrf';
 import { resolveRequestId } from '../../../../lib/request-id';
 import { buildSessionCookie, encryptSession } from '../../../../lib/session';
@@ -59,7 +59,10 @@ async function login(request: Request): Promise<Response> {
   }
 
   try {
-    const tokens = await apiPost('/api/v1/auth/login', parsed.data, TokenPair, { requestId });
+    const tokens = await apiPost('/api/v1/auth/login', parsed.data, TokenPair, {
+      requestId,
+      client: clientInfoFromHeaders(request.headers),
+    });
     const value = await encryptSession({
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,

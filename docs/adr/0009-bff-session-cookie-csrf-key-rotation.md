@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-24
-- Supersedes: — / Superseded-by: —
+- Supersedes: — / Superseded-by: [ADR-0017](./0017-refresh-grace-winner-pair-and-client-ip.md) (client-IP forwarding only)
 
 ## Context
 

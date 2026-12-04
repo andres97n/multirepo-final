@@ -20,6 +20,8 @@ function toSession(doc: unknown): Session | null {
   const _id = plain._id as string | Types.ObjectId | undefined;
   delete plain._id;
   delete plain.__v;
+  // Timestamps stay in the DB (schema `createdAt`, PRD §7).
+  delete plain.createdAt;
   plain.id = _id === undefined ? undefined : String(_id);
   return plain as unknown as Session;
 }

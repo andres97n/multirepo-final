@@ -3,8 +3,9 @@
 # ci-prepare.mjs (install, module combo, env files), ci-changes.mjs (does the matrix need
 # to run?) and audit-gate.mjs (audit + exception expiry). See ADR-0013.
 #
-# Every PR and push runs the default selection (mongo + auth). The other three module
-# combos run when the change touches the module system, nightly, or on manual dispatch.
+# Every PR and push runs the default selection (mongo + auth). All four module
+# combos — including that pair as a pruned tree — run when the change touches the
+# module system, nightly, or on manual dispatch.
 # Branch protection requires only `ci-ok`.
 name: ci
 
@@ -117,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        combo: [mongo, postgres, postgres+auth]
+        combo: [mongo, mongo+auth, postgres, postgres+auth]
     uses: andres97n/platform-config/.github/workflows/quality.yml@013474ba2f928b1790c175213b54494f793f3dfa # v1.0.0
     permissions:
       contents: read
@@ -137,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        combo: [mongo, postgres, postgres+auth]
+        combo: [mongo, mongo+auth, postgres, postgres+auth]
     uses: andres97n/platform-config/.github/workflows/e2e.yml@013474ba2f928b1790c175213b54494f793f3dfa # v1.0.0
     permissions:
       contents: read

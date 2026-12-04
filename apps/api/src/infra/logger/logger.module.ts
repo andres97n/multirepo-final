@@ -9,11 +9,34 @@ import { APP_CONFIG, type AppConfig } from '../../config/app-config';
 export const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
+  'req.headers["x-api-key"]',
   'res.headers["set-cookie"]',
+  // Top-level secret fields.
+  'password',
+  'passwordHash',
+  'token',
+  'tokenHash',
+  'refreshToken',
+  'accessToken',
+  // Depth 1: any immediate child.
   '*.password',
   '*.token',
   '*.refreshToken',
   '*.accessToken',
+  '*.passwordHash',
+  '*.tokenHash',
+  // Depth 2: one `*` per level (pino wildcard syntax), e.g. `body.user.password`.
+  '*.*.password',
+  '*.*.passwordHash',
+  '*.*.token',
+  '*.*.tokenHash',
+  '*.*.refreshToken',
+  '*.*.accessToken',
+  // Secrets and connection URIs (with credentials) nested under an env object.
+  '*.JWT_ACCESS_SECRET',
+  '*.SESSION_SECRET',
+  '*.MONGO_URI',
+  '*.DATABASE_URL',
 ] as const;
 
 export const redactConfig = {

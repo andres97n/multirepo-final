@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { PinoLogger } from 'nestjs-pino';
 import { IS_PUBLIC_KEY } from '../../common/public.decorator';
 import { NotFoundError } from '../../infra/database/core/errors';
 import { RevocationCache } from './revocation.cache';
@@ -31,6 +32,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly tokens: TokenService,
     @Inject(SessionsRepository) private readonly sessions: SessionsRepository,
     private readonly cache: RevocationCache,
+    @Inject(PinoLogger) private readonly pinoLogger: Pick<PinoLogger, 'assign'>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -64,6 +66,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     request.user = { id: claims.sub, roles: claims.roles, sid: claims.sid };
+    // Bind the user to the request logger so every later line carries `userId`
+    // (FR-4.2): pino-http bound `req.log` before guards ran, so without this
+    // only the request-completed line would know the user.
+    this.pinoLogger.assign({ userId: claims.sub });
     return true;
   }
 

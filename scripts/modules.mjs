@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import process from 'node:process';
 
 import { validateSchema } from './lib/json-schema.mjs';
@@ -365,6 +365,28 @@ function parseApplyArgs(argv) {
 }
 
 /**
+ * Validates the `--without=` names against the manifest. Returns a list of
+ * error strings, empty when valid: a name is only accepted when it is a module
+ * with `kind === "optional"`. `db`-group names get a hint to use `--db`
+ * instead, anything else is reported as unknown with the optional list.
+ */
+export function validateWithout(manifest, without) {
+  const optional = manifest.modules.filter((m) => m.kind === 'optional').map((m) => m.name);
+  /** @type {string[]} */
+  const errors = [];
+  for (const name of without) {
+    if (optional.includes(name)) continue;
+    const mod = manifest.modules.find((m) => m.name === name);
+    if (mod?.group === 'db') {
+      errors.push(`${name}: use --db=<engine> to choose the database`);
+    } else {
+      errors.push(`unknown module "${name}"; optional modules: ${optional.join(', ')}`);
+    }
+  }
+  return errors;
+}
+
+/**
  * Resolves the module selection: given the chosen db engine and a list of
  * module names to exclude, returns the set of selected module names.
  */
@@ -524,6 +546,14 @@ function workspacePackageJson(workspaceName) {
 function cmdApply(argv) {
   const args = parseApplyArgs(argv);
   const manifest = loadManifest();
+  // Reject unknown or engine names in --without before touching any file.
+  const withoutErrors = validateWithout(manifest, args.without);
+  if (withoutErrors.length > 0) {
+    for (const error of withoutErrors) {
+      process.stderr.write(`error: ${error}\n`);
+    }
+    process.exit(1);
+  }
   const { selected, removed } = resolveSelection(manifest, args.db, args.without);
   validateSelection(manifest, selected);
 
@@ -744,31 +774,34 @@ function formatWritten(files) {
 }
 
 // ─── Entry point ─────────────────────────────────────────────────────────────
-
-const [command, ...rest] = process.argv.slice(2);
-try {
-  switch (command) {
-    case 'check':
-      cmdCheck();
-      break;
-    case 'apply':
-      cmdApply(rest);
-      break;
-    case 'list':
-      cmdList();
-      break;
-    default:
-      process.stderr.write(
-        `Usage: node scripts/modules.mjs <check|apply|list>\n\n` +
-          `  check                         Validate modules.json + markers\n` +
-          `  apply --db=<mongo|postgres>   Prune unselected modules\n` +
-          `        [--without=<a,b>]\n` +
-          `        [--dry-run]             Print changes without writing\n` +
-          `  list                          Show modules with their status\n`,
-      );
-      process.exit(1);
+// Guarded so scripts/modules.test.mjs can import the validation helpers without
+// running a command (same pattern as scripts/ci-prepare.mjs).
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const [command, ...rest] = process.argv.slice(2);
+  try {
+    switch (command) {
+      case 'check':
+        cmdCheck();
+        break;
+      case 'apply':
+        cmdApply(rest);
+        break;
+      case 'list':
+        cmdList();
+        break;
+      default:
+        process.stderr.write(
+          `Usage: node scripts/modules.mjs <check|apply|list>\n\n` +
+            `  check                         Validate modules.json + markers\n` +
+            `  apply --db=<mongo|postgres>   Prune unselected modules\n` +
+            `        [--without=<a,b>]\n` +
+            `        [--dry-run]             Print changes without writing\n` +
+            `  list                          Show modules with their status\n`,
+        );
+        process.exit(1);
+    }
+  } catch (err) {
+    process.stderr.write(`error: ${err.message}\n`);
+    process.exit(1);
   }
-} catch (err) {
-  process.stderr.write(`error: ${err.message}\n`);
-  process.exit(1);
 }

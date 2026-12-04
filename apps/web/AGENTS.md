@@ -20,10 +20,13 @@ web conventions.
   schema validation, `ApiError`/`ApiTimeoutError`, request-id forwarding.
 - `src/lib/csp.ts` — pure CSP + security-header builders (shared by
   `next.config.ts` and `src/proxy.ts`).
-- `src/lib/request-id.ts` — client-safe request-id helpers and the
-  ` [requestId:<id>]` message-suffix regex used by `error.tsx`.
+- `src/lib/request-id.ts` — client-safe request-id helpers (validation uses the
+  shared `@repo/contracts` rule) and the ` [requestId:<id>]` message-suffix
+  regex used by `error.tsx`.
 - `src/proxy.ts` — dynamic routes only: per-request CSP nonce, `x-request-id`,
-  security headers. Static routes are excluded via the matcher.
+  security headers. Static routes are excluded via the matcher;
+  `e2e/shared/security.spec.ts` proves `/about` stays prerendered with the
+  static (nonce-less) CSP while `/` gets a nonce.
 - `src/app/` — routes; `src/app/api/health/route.ts` is the web health
   endpoint. `scripts/check-bundle.mjs` proves no server module leaks into
   `.next/static` (AC-M08.12).
@@ -103,7 +106,8 @@ read values only through `src/lib/env.ts`.
 ## Environment
 
 Schema: `src/lib/env.schema.ts`. Local values go in `.env.local`; compose uses
-`docker/web.env`. Production rejects weak or example secrets.
+`docker/web.env`. Production rejects weak or example secrets with the api's rule:
+under 32 bytes, `example`/`changeme`/`placeholder`, or fewer than 8 distinct chars.
 
 | Var                            | Default               | Module | Purpose                                                       |
 | ------------------------------ | --------------------- | ------ | ------------------------------------------------------------- |

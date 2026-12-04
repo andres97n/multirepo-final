@@ -29,6 +29,9 @@ function toUser(doc: unknown): User | null {
   const _id = plain._id as string | Types.ObjectId | undefined;
   delete plain._id;
   delete plain.__v;
+  // Timestamps stay in the DB (schema `timestamps: true`, PRD §7).
+  delete plain.createdAt;
+  delete plain.updatedAt;
   plain.id = _id === undefined ? undefined : String(_id);
   return plain as unknown as User;
 }

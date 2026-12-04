@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ErrorCode } from '../errors/index.js';
 
+export * from './request-id.js';
+
 export function successEnvelope<T extends z.ZodType>(schema: T) {
   return z.object({
     data: schema,

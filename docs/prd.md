@@ -1,6 +1,6 @@
 # PRD — `multirepo-final` boilerplate
 
-Status: **Draft — awaiting approval** · Date: 2026-11-13 · Owner: andres97n
+Status: **Approved — implemented in v1.0.0** · Date: 2026-11-13 · Revised: 2026-12-04 · Owner: andres97n
 
 ## 1. Objective
 
@@ -40,7 +40,7 @@ The cross-cutting axis is maintenance: Renovate, tests, lint/typecheck/build and
 - **Monorepo:** pnpm 11 workspace, Turborepo, Node 24 LTS, a single TypeScript version, strict mode everywhere.
 - **API (NestJS 11, Express 5):**
   - Env validation with Zod.
-  - Zod validation pipe and a uniform response/error envelope.
+  - Zod validation pipe and a uniform error envelope. Success bodies are the plain contract payload ([ADR-0018](adr/0018-plain-success-bodies.md)).
   - Request-id propagation.
   - Pino structured logs with redaction.
   - helmet, a CORS allowlist and rate limiting.
@@ -58,11 +58,11 @@ The cross-cutting axis is maintenance: Renovate, tests, lint/typecheck/build and
   - `db-core`: repository interfaces, pagination, filters and shared errors.
   - An engine adapter, chosen per project (see 4.2).
 - **Tooling:**
-  - ESLint 9 flat config, Prettier, Husky + lint-staged.
+  - ESLint 10 flat config ([ADR-0001](adr/0001-monorepo-and-tooling.md)), Prettier, Husky + lint-staged.
   - Vitest with v8 coverage, Playwright E2E.
   - Docker images built with `turbo prune`, plus compose files.
   - GitHub Actions through reusable workflows, and a thin Renovate config.
-- **AI docs:** AGENTS.md (canonical), CLAUDE.md (imports AGENTS.md), README, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT-RULES.md`, `docs/FORKING.md`, `docs/adr/`, Claude skills (`scaffold`, `adr`) and the OpenCode/OMO config.
+- **AI docs:** AGENTS.md (canonical), CLAUDE.md (imports AGENTS.md), README, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT-RULES.md`, `docs/FORKING.md`, `docs/adr/`, Claude skills (`scaffold`, `adr`), which OpenCode/OMO reads natively. The `opencode.json` permission policy is per machine.
 
 ### 4.2 Configurable modules
 
@@ -105,7 +105,7 @@ Product-specific features, payments, email, file storage, multi-tenancy, OAuth/s
 - **FR-2.4** Reuse detection: if a revoked refresh token is presented, the whole session family is revoked.
 - **FR-2.5** Logout revokes the current session. Multiple concurrent sessions per user are supported.
 - **FR-2.6** Login protection:
-  - Per-IP throttling on `/auth/login`.
+  - Per-IP throttling on `/auth/login`. The BFF forwards the client IP, and web must run behind one reverse proxy that sets `x-forwarded-for` ([ADR-0017](adr/0017-refresh-grace-winner-pair-and-client-ip.md)).
   - Per-account progressive temporary lockout: 5 failures, then a 60 s base lock that doubles up to a 15 min cap.
   - Never a permanent automatic lock.
   - Generic error messages.
@@ -178,7 +178,7 @@ Product-specific features, payments, email, file storage, multi-tenancy, OAuth/s
 
 ### Shared contracts (Zod)
 
-- `SuccessEnvelope<T>`: `{ data: T, meta?: object }`
+- `SuccessEnvelope<T>`: `{ data: T, meta?: object }`, an optional helper. Routes return the plain payload ([ADR-0018](adr/0018-plain-success-bodies.md)).
 - `ErrorEnvelope`: `{ error: { code, message, details?, requestId } }`
 - `PageQuery`: `{ page ≥ 1, limit 1..100, sort? }`
 - `Paginated<T>`: `{ items: T[], page, limit, total }`
@@ -256,4 +256,4 @@ Product-specific features, payments, email, file storage, multi-tenancy, OAuth/s
 
 - `eslint-plugin-prettier` from the diagram is replaced by `eslint-config-prettier` + a separate Prettier run (faster, and what Prettier recommends). Revert if preferred.
 - The central repo is named `andres97n/platform-config` (Renovate presets + reusable workflows). The name can be changed.
-- All dependency versions are pinned exactly at implementation time, using the latest stable releases that satisfy `minimumReleaseAge`.
+- All dependency versions are pinned exactly at implementation time, using the latest stable releases that satisfy `minimumReleaseAge`. `savePrefix: ''` in `pnpm-workspace.yaml` makes `pnpm add` write exact versions.

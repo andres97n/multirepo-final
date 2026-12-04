@@ -142,7 +142,7 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     return String(objectId) === id ? objectId : null;
   }
 
-  /** Lean document → plain object with `id`, minus `_id`/`__v`. */
+  /** Lean document → plain object with `id`, minus `_id`/`__v` and timestamps. */
   private mapDoc(doc: unknown): T | null {
     if (doc === null || doc === undefined || typeof doc !== 'object') {
       return null;
@@ -151,6 +151,10 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     const _id = plain._id as string | Types.ObjectId | undefined;
     delete plain._id;
     delete plain.__v;
+    // Timestamps stay in the DB (mirrors the Postgres base mapper): entities
+    // keep the port shape even when a schema enables `timestamps`.
+    delete plain.createdAt;
+    delete plain.updatedAt;
     plain.id = _id === undefined ? undefined : String(_id);
     return plain as T;
   }
