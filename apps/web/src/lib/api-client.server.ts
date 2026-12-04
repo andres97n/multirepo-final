@@ -91,7 +91,7 @@ export function clientInfoFromHeaders(headers: Headers): ClientInfo {
   const forwarded = headers.get('x-forwarded-for');
   if (forwarded !== null) {
     const parts = forwarded.split(',');
-    const rightmost = parts[parts.length - 1]?.trim();
+    const rightmost = parts.at(-1)?.trim();
     if (rightmost !== undefined && rightmost.length > 0) {
       ip = rightmost;
     }
