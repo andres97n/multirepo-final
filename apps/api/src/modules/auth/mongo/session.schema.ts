@@ -10,20 +10,23 @@ export type SessionDocument = MongoDocument<Session>;
  * and cleanup paths.
  */
 export function createSessionSchema(): Schema<SessionDocument> {
-  return new Schema<SessionDocument>({
-    userId: { type: String, required: true, index: true },
-    familyId: { type: String, required: true, index: true },
-    tokenHash: { type: String, required: true, unique: true },
-    expiresAt: { type: Date, required: true },
-    familyExpiresAt: { type: Date, required: true },
-    revokedAt: { type: Date, default: null },
-    replacedBy: { type: String, default: null },
-    previousTokenHash: { type: String, default: null },
-    retiredTokenHashes: { type: [String], default: [], index: true },
-    rotatedAt: { type: Date, default: null },
-    ip: { type: String, default: null },
-    userAgent: { type: String, default: null },
-  });
+  return new Schema<SessionDocument>(
+    {
+      userId: { type: String, required: true, index: true },
+      familyId: { type: String, required: true, index: true },
+      tokenHash: { type: String, required: true, unique: true },
+      expiresAt: { type: Date, required: true },
+      familyExpiresAt: { type: Date, required: true },
+      revokedAt: { type: Date, default: null },
+      replacedBy: { type: String, default: null },
+      previousTokenHash: { type: String, default: null },
+      retiredTokenHashes: { type: [String], default: [], index: true },
+      rotatedAt: { type: Date, default: null },
+      ip: { type: String, default: null },
+      userAgent: { type: String, default: null },
+    },
+    { timestamps: { createdAt: true, updatedAt: false } },
+  );
 }
 
 /** Registers (or reuses) the `Session` model on the given connection. */
