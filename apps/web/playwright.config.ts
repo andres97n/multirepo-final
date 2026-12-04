@@ -40,7 +40,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'pnpm build && pnpm start',
+      command: 'pnpm build && node scripts/e2e-web-server.mjs',
       url: `${WEB_URL}/api/health`,
       env: webEnv,
       reuseExistingServer: !process.env.CI,

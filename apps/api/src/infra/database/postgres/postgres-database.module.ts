@@ -10,7 +10,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Logger } from 'nestjs-pino';
 import { Pool } from 'pg';
 import { APP_CONFIG } from '../../../config/app-config';
-import { DATABASE_CONNECTION_NAME, DATABASE_HEALTH } from '../core/tokens';
+import { DATABASE_HEALTH } from '../core/tokens';
 import { PostgresHealthIndicator } from './postgres-health.indicator';
 import { DEFAULT_DATABASE_URL, POSTGRES_DB, POSTGRES_POOL } from './postgres.constants';
 import type { PostgresConfig } from './postgres.env';
@@ -60,11 +60,10 @@ export class PostgresDatabaseModule {
           inject: [POSTGRES_POOL],
           useFactory: (pool: Pool): PostgresDb => drizzle(pool),
         },
-        { provide: DATABASE_CONNECTION_NAME, useValue: DATABASE_CONNECTION_NAME },
         { provide: DATABASE_HEALTH, useClass: PostgresHealthIndicator },
         PostgresPoolLifecycle,
       ],
-      exports: [POSTGRES_DB, POSTGRES_POOL, DATABASE_HEALTH, DATABASE_CONNECTION_NAME],
+      exports: [POSTGRES_DB, POSTGRES_POOL, DATABASE_HEALTH],
     };
   }
 }
