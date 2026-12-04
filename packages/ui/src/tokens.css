@@ -1,62 +1,37 @@
 /*
  * @repo/ui design tokens (Tailwind v4).
  *
- * Light values live on `:root`. Dark values follow `prefers-color-scheme`
- * unless the document pins a theme with `data-theme="light|dark"` on <html>.
+ * Each token is `light-dark(light, dark)`. `color-scheme` follows the system
+ * unless the document pins a theme with `data-theme="light|dark"` on <html>;
+ * native controls and scrollbars follow the same scheme.
  * Pure CSS: no script required, no flash on load.
  */
 
 :root {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #525252;
-  --destructive: #b91c1c;
-  --destructive-foreground: #fafafa;
-  --border: #e5e5e5;
-  --ring: #171717;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
+  color-scheme: light dark;
+
+  --background: light-dark(#ffffff, #0a0a0a);
+  --foreground: light-dark(#0a0a0a, #fafafa);
+  --primary: light-dark(#171717, #fafafa);
+  --primary-foreground: light-dark(#fafafa, #171717);
+  --secondary: light-dark(#f5f5f5, #262626);
+  --secondary-foreground: light-dark(#171717, #fafafa);
+  --muted: light-dark(#f5f5f5, #262626);
+  --muted-foreground: light-dark(#525252, #a3a3a3);
+  --destructive: light-dark(#b91c1c, #f87171);
+  --destructive-foreground: light-dark(#fafafa, #0a0a0a);
+  --border: light-dark(#e5e5e5, #262626);
+  --ring: light-dark(#171717, #d4d4d4);
+  --card: light-dark(#ffffff, #0a0a0a);
+  --card-foreground: light-dark(#0a0a0a, #fafafa);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --background: #0a0a0a;
-    --foreground: #fafafa;
-    --primary: #fafafa;
-    --primary-foreground: #171717;
-    --secondary: #262626;
-    --secondary-foreground: #fafafa;
-    --muted: #262626;
-    --muted-foreground: #a3a3a3;
-    --destructive: #f87171;
-    --destructive-foreground: #0a0a0a;
-    --border: #262626;
-    --ring: #d4d4d4;
-    --card: #0a0a0a;
-    --card-foreground: #fafafa;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #171717;
-  --secondary: #262626;
-  --secondary-foreground: #fafafa;
-  --muted: #262626;
-  --muted-foreground: #a3a3a3;
-  --destructive: #f87171;
-  --destructive-foreground: #0a0a0a;
-  --border: #262626;
-  --ring: #d4d4d4;
-  --card: #0a0a0a;
-  --card-foreground: #fafafa;
+  color-scheme: dark;
 }
 
 /* Map tokens onto Tailwind utility namespaces. */

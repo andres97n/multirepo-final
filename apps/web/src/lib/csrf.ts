@@ -22,14 +22,7 @@ export class CsrfError extends Error {
 
 function requestOrigin(request: Request): string | null {
   const header = request.headers.get('origin') ?? request.headers.get('referer');
-  if (header === null) {
-    return null;
-  }
-  try {
-    return new URL(header).origin;
-  } catch {
-    return null;
-  }
+  return header === null ? null : (URL.parse(header)?.origin ?? null);
 }
 
 /**
