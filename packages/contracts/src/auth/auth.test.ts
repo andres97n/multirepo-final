@@ -37,6 +37,18 @@ describe('LoginInput', () => {
   it('rejects an empty password', () => {
     expect(() => LoginInput.parse({ email: 'a@b.com', password: '' })).toThrow();
   });
+
+  it('caps the password length at the policy maximum', () => {
+    expect(
+      LoginInput.safeParse({
+        email: 'a@b.com',
+        password: 'x'.repeat(PASSWORD_POLICY.maxLength),
+      }).success,
+    ).toBe(true);
+    expect(() =>
+      LoginInput.parse({ email: 'a@b.com', password: 'x'.repeat(PASSWORD_POLICY.maxLength + 1) }),
+    ).toThrow();
+  });
 });
 
 describe('Password', () => {
