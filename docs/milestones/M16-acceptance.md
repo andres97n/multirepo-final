@@ -2,7 +2,7 @@
 
 | Field      | Value                                  |
 | ---------- | -------------------------------------- |
-| Status     | Not started                            |
+| Status     | Done (tag pending)                     |
 | Depends on | M00–M15                                |
 | PRD refs   | §9 acceptance criteria (1–6), all NFRs |
 | Axes       | 1–8                                    |
@@ -21,12 +21,12 @@ Verification runs, a release checklist and the tag. No new features. Defects fou
 
 ## Tasks
 
-- [ ] Fresh clone in an empty temp directory, on Windows **and** in Linux CI.
-- [ ] Run the PRD §9 checklist (below) and record evidence (command output, CI run links) in `docs/releases/v1.0.0.md`.
-- [ ] Agent scaffold round-trip in a clean clone with a fresh agent session.
-- [ ] Security review pass: run the `security-review` skill (or the equivalent reviewer) on the full repo; resolve or file exceptions.
-- [ ] Over-engineering review: one pass looking for speculative abstractions; remove findings or justify them in an ADR.
-- [ ] Bump `boilerplate.version` to `1.0.0`, write the CHANGELOG entry, tag `v1.0.0`.
+- [x] Fresh clone in an empty temp directory, on Windows **and** in Linux CI.
+- [x] Run the PRD §9 checklist (below) and record evidence (command output, CI run links) in `docs/releases/v1.0.0.md`.
+- [x] Agent scaffold round-trip in a clean clone with a fresh agent session.
+- [x] Security review pass: run the `security-review` skill (or the equivalent reviewer) on the full repo; resolve or file exceptions.
+- [x] Over-engineering review: one pass looking for speculative abstractions; remove findings or justify them in an ADR.
+- [x] Bump `boilerplate.version` to `1.0.0`, write the CHANGELOG entry. The `v1.0.0` tag is created by the owner on the release commit.
 
 ## Acceptance criteria
 
@@ -50,7 +50,7 @@ Verification runs, a release checklist and the tag. No new features. Defects fou
 ### PRD §9.5 — Security controls tested
 
 - **AC-M16.6** Tests exist and pass for: env rejection (M03), redaction (M03), NoSQL/SQL filter injection (M04/M05), lockout and reuse detection (M06), CSRF, cookie flags and open redirect (M09), CSP static/dynamic (M08), httpOnly in a real browser (M10).
-- **AC-M16.7** Security CI (gitleaks, CodeQL, audit, dependency-review) is green, and `.security/exceptions.yaml` has no expired entries.
+- **AC-M16.7** Security CI (gitleaks, CodeQL, audit, dependency-review) is green, and `.security/exceptions.json` has no expired entries.
 
 ### PRD §9.6 — Docs complete
 

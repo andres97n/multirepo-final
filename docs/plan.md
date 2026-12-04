@@ -107,25 +107,25 @@ Deliberately excluded:
 
 Each milestone has its own file in [`milestones/`](./milestones/). The file holds the tasks, deliverables, numbered acceptance criteria (`AC-Mxx.n`), verification commands, ADRs, risks and the Definition of Done.
 
-| #   | Milestone                                                      | Depends on    | Status      | Goal                                                                              |
-| --- | -------------------------------------------------------------- | ------------- | ----------- | --------------------------------------------------------------------------------- |
-| M00 | [Planning docs](./milestones/M00-planning-docs.md)             | —             | Done        | PRD, plan and milestone files approved                                            |
-| M01 | [Repo skeleton](./milestones/M01-repo-skeleton.md)             | M00           | Done        | Empty, fully gated pnpm + Turbo workspace                                         |
-| M02 | [Contracts](./milestones/M02-contracts.md)                     | M01           | Done        | Zod schemas as the single source of truth for HTTP shapes                         |
-| M03 | [API core](./milestones/M03-api-core.md)                       | M02           | Done        | Nest app with config, validation, errors, request-id, logs, security, health/live |
-| M04 | [db-core + db-mongo](./milestones/M04-db-core-mongo.md)        | M03           | Done        | DB ports + Mongo adapter passing the repository contract suite                    |
-| M05 | [db-postgres](./milestones/M05-db-postgres.md)                 | M04           | Done        | Drizzle adapter passing the same contract suite                                   |
-| M06 | [Auth (api)](./milestones/M06-auth-api.md)                     | M04, M05      | Done        | JWT + rotating refresh families, Argon2id, lockout, RBAC, on both engines         |
-| M07 | [packages/ui](./milestones/M07-ui-package.md)                  | M01           | Done        | Tailwind v4 tokens + accessible shadcn primitives                                 |
-| M08 | [Web core](./milestones/M08-web-core.md)                       | M03, M07      | Done        | Next app with env, typed api client, errors, headers and CSP                      |
-| M09 | [Web auth (BFF)](./milestones/M09-web-auth.md)                 | M06, M08      | Done        | Encrypted cookie session, proxy protection/refresh, CSRF                          |
-| M10 | [Playwright](./milestones/M10-playwright.md)                   | M09           | Done        | Prod-build browser smoke, auth / no-auth projects                                 |
-| M11 | [Module system + skills](./milestones/M11-module-system.md)    | M06, M09, M10 | Done        | `modules.json`, prune script, scaffold + adr skills, OpenCode config              |
-| M12 | [Docker](./milestones/M12-docker.md)                           | M11           | Done        | turbo-prune images, non-root, compose dev + prod-like                             |
-| M13 | [platform-config + CI](./milestones/M13-platform-config-ci.md) | M11, M12      | Done        | Central Renovate presets + reusable workflows, module matrix                      |
-| M14 | [Perf budgets](./milestones/M14-perf-budgets.md)               | M12, M13      | Done        | Baseline, per-route JS, LHCI, image size budgets                                  |
-| M15 | [Docs](./milestones/M15-docs.md)                               | M01–M14       | Done        | Docs complete enough for an agent to work from them alone                         |
-| M16 | [v1 acceptance](./milestones/M16-acceptance.md)                | M00–M15       | Not started | Prove PRD §9 from a clean state; tag v1.0.0                                       |
+| #   | Milestone                                                      | Depends on    | Status | Goal                                                                              |
+| --- | -------------------------------------------------------------- | ------------- | ------ | --------------------------------------------------------------------------------- |
+| M00 | [Planning docs](./milestones/M00-planning-docs.md)             | —             | Done   | PRD, plan and milestone files approved                                            |
+| M01 | [Repo skeleton](./milestones/M01-repo-skeleton.md)             | M00           | Done   | Empty, fully gated pnpm + Turbo workspace                                         |
+| M02 | [Contracts](./milestones/M02-contracts.md)                     | M01           | Done   | Zod schemas as the single source of truth for HTTP shapes                         |
+| M03 | [API core](./milestones/M03-api-core.md)                       | M02           | Done   | Nest app with config, validation, errors, request-id, logs, security, health/live |
+| M04 | [db-core + db-mongo](./milestones/M04-db-core-mongo.md)        | M03           | Done   | DB ports + Mongo adapter passing the repository contract suite                    |
+| M05 | [db-postgres](./milestones/M05-db-postgres.md)                 | M04           | Done   | Drizzle adapter passing the same contract suite                                   |
+| M06 | [Auth (api)](./milestones/M06-auth-api.md)                     | M04, M05      | Done   | JWT + rotating refresh families, Argon2id, lockout, RBAC, on both engines         |
+| M07 | [packages/ui](./milestones/M07-ui-package.md)                  | M01           | Done   | Tailwind v4 tokens + accessible shadcn primitives                                 |
+| M08 | [Web core](./milestones/M08-web-core.md)                       | M03, M07      | Done   | Next app with env, typed api client, errors, headers and CSP                      |
+| M09 | [Web auth (BFF)](./milestones/M09-web-auth.md)                 | M06, M08      | Done   | Encrypted cookie session, proxy protection/refresh, CSRF                          |
+| M10 | [Playwright](./milestones/M10-playwright.md)                   | M09           | Done   | Prod-build browser smoke, auth / no-auth projects                                 |
+| M11 | [Module system + skills](./milestones/M11-module-system.md)    | M06, M09, M10 | Done   | `modules.json`, prune script, scaffold + adr skills, OpenCode config              |
+| M12 | [Docker](./milestones/M12-docker.md)                           | M11           | Done   | turbo-prune images, non-root, compose dev + prod-like                             |
+| M13 | [platform-config + CI](./milestones/M13-platform-config-ci.md) | M11, M12      | Done   | Central Renovate presets + reusable workflows, module matrix                      |
+| M14 | [Perf budgets](./milestones/M14-perf-budgets.md)               | M12, M13      | Done   | Baseline, per-route JS, LHCI, image size budgets                                  |
+| M15 | [Docs](./milestones/M15-docs.md)                               | M01–M14       | Done   | Docs complete enough for an agent to work from them alone                         |
+| M16 | [v1 acceptance](./milestones/M16-acceptance.md)                | M00–M15       | Done   | Prove PRD §9 from a clean state; tag v1.0.0                                       |
 
 ### Dependency graph
 
