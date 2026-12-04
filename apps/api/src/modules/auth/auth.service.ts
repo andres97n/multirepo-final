@@ -28,6 +28,16 @@ const days = (n: number): number => n * DAY_MS;
  */
 @Injectable()
 export class AuthService {
+  /**
+   * The exact pair a rotation returned, keyed by the hash of the token it
+   * rotated away, so every grace-window replay gets the winner's pair instead
+   * of a second rotation (PRD FR-2.4 / FR-2.8).
+   *
+   * ponytail: per-process; a second api instance misses the entry and falls back to the
+   * re-rotate path. Move to Redis with the revocation cache (ADR-0006) when scaling out.
+   */
+  private readonly graceSuccessors = new Map<string, { pair: TokenPair; expiresAtMs: number }>();
+
   constructor(
     @Inject(UsersRepository) private readonly users: UsersRepository,
     @Inject(SessionsRepository) private readonly sessions: SessionsRepository,
@@ -137,7 +147,9 @@ export class AuthService {
       // Lost a concurrent rotation: replay the winner through the grace path.
       return this.handleReplay(hash, now, meta);
     }
-    return this.tokenPair(user, rotated, next.token);
+    const pair = this.tokenPair(user, rotated, next.token);
+    this.rememberGraceSuccessor(hash, pair, now);
+    return pair;
   }
 
   async logout(sid: string): Promise<void> {
@@ -156,8 +168,8 @@ export class AuthService {
   /**
    * A token nobody currently holds: either the replay of a rotated token
    * (reuse detection revokes the whole family, AC-M06.3) or a replay inside
-   * the bounded grace window of a concurrent rotation, which gets a fresh
-   * valid pair without revoking anything.
+   * the bounded grace window of a concurrent rotation, which gets the exact
+   * pair the winner received without revoking anything.
    */
   private async handleReplay(hash: string, now: Date, meta: RequestMeta): Promise<TokenPair> {
     const previous = await this.sessions.findByRetiredTokenHash(hash);
@@ -174,6 +186,14 @@ export class AuthService {
       previous.previousTokenHash === hash &&
       rotatedAt !== null &&
       now.getTime() - rotatedAt.getTime() <= seconds(this.config.REFRESH_GRACE_SECONDS);
+    if (inGraceWindow && previous.revokedAt === null) {
+      // The winner already rotated this exact token: hand out its pair again,
+      // never a second rotation (FR-2.4/FR-2.8). Expired entries fall through.
+      const successor = this.graceSuccessors.get(hash);
+      if (successor !== undefined && successor.expiresAtMs > now.getTime()) {
+        return successor.pair;
+      }
+    }
     const head =
       inGraceWindow && previous.revokedAt === null
         ? await this.sessions.findActiveByFamily(previous.familyId)
@@ -186,6 +206,7 @@ export class AuthService {
       head.familyExpiresAt.getTime() > now.getTime();
     if (!headIsValid) {
       await this.sessions.revokeFamily(previous.familyId, now);
+      this.revocationCache.invalidate(head?.id ?? previous.id);
       // Reuse detection: the replaying client and the family are logged so
       // operators can correlate incidents; the token itself never is.
       this.logger.warn(
@@ -194,7 +215,8 @@ export class AuthService {
       );
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
-    // Grace hit: rotate the family head for this caller; nothing is revoked.
+    // Grace hit with no cached winner (a second api instance, an expired
+    // entry): rotate the family head for this caller; nothing is revoked.
     const user = await this.activeUser(head.userId);
     const next = this.tokens.generateRefreshToken();
     const rotated = await this.sessions.rotate(
@@ -214,10 +236,40 @@ export class AuthService {
     if (rotated === null) {
       // Head moved again (racing beyond the atomic step): refuse, revoke.
       await this.sessions.revokeFamily(previous.familyId, now);
+      this.revocationCache.invalidate(head.id);
       this.logFailedLogin(null, head.userId);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
     return this.tokenPair(user, rotated, next.token);
+  }
+
+  /**
+   * Remember the winner pair under the hash it rotated away, for the length of
+   * the grace window, so replays re-serve it instead of rotating again.
+   */
+  private rememberGraceSuccessor(hash: string, pair: TokenPair, now: Date): void {
+    const graceSeconds = this.config.REFRESH_GRACE_SECONDS;
+    if (graceSeconds === 0) {
+      return;
+    }
+    this.sweepGraceSuccessors(now);
+    this.graceSuccessors.delete(hash); // re-insert at the tail to keep time order
+    this.graceSuccessors.set(hash, { pair, expiresAtMs: now.getTime() + seconds(graceSeconds) });
+  }
+
+  /**
+   * Drop expired entries so one-off hashes cannot accumulate. Map iterates in
+   * insertion order and every entry shares the window length, so the oldest
+   * come first (same argument as `RevocationCache.sweep`).
+   */
+  private sweepGraceSuccessors(now: Date): void {
+    const nowMs = now.getTime();
+    for (const [key, entry] of this.graceSuccessors) {
+      if (entry.expiresAtMs > nowMs) {
+        break;
+      }
+      this.graceSuccessors.delete(key);
+    }
   }
 
   private async activeUser(userId: string): Promise<User> {

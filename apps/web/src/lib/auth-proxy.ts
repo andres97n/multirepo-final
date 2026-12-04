@@ -1,7 +1,7 @@
 import { TokenPair } from '@repo/contracts/auth';
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { apiPost } from './api-client.server';
+import { apiPost, type ClientInfo, clientInfoFromHeaders } from './api-client.server';
 import { env } from './env';
 import { resolveRequestId } from './request-id';
 import {
@@ -44,6 +44,33 @@ function loginRedirect(request: NextRequest, clearCookie: boolean): NextResponse
   return response;
 }
 
+// ponytail: per-process dedupe; separate Next instances can still race (the api grace cache covers that).
+const inFlightRefreshes = new Map<string, Promise<TokenPair>>();
+
+/**
+ * One api refresh per refresh token at a time within this process: parallel
+ * requests (tabs, RSC prefetches) holding the same cookie await the same
+ * promise instead of firing concurrent `POST /auth/refresh` calls (FR-2.8).
+ */
+function refreshOnce(
+  refreshToken: string,
+  requestId: string,
+  client: ClientInfo,
+): Promise<TokenPair> {
+  const existing = inFlightRefreshes.get(refreshToken);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const pending = apiPost('/api/v1/auth/refresh', { refreshToken }, TokenPair, {
+    requestId,
+    client,
+  }).finally(() => {
+    inFlightRefreshes.delete(refreshToken);
+  });
+  inFlightRefreshes.set(refreshToken, pending);
+  return pending;
+}
+
 /**
  * Returns a redirect response when the request must not continue, or `null`
  * when it may. `setCookies` collects `Set-Cookie` values to append to the
@@ -72,11 +99,10 @@ export async function authProxy(
   }
 
   try {
-    const pair = await apiPost(
-      '/api/v1/auth/refresh',
-      { refreshToken: session.refreshToken },
-      TokenPair,
-      { requestId: resolveRequestId(request.headers.get('x-request-id')) },
+    const pair = await refreshOnce(
+      session.refreshToken,
+      resolveRequestId(request.headers.get('x-request-id')),
+      clientInfoFromHeaders(request.headers),
     );
     const value = await encryptSession({
       accessToken: pair.accessToken,

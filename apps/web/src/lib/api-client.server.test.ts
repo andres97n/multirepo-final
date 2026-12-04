@@ -12,6 +12,7 @@ import {
   apiGet,
   apiPost,
   ApiTimeoutError,
+  clientInfoFromHeaders,
   isApiUnreachable,
   withRequestId,
 } from './api-client.server';
@@ -27,6 +28,8 @@ interface ReceivedRequest {
   url: string;
   method: string | undefined;
   requestId: string | undefined;
+  xForwardedFor: string | undefined;
+  userAgent: string | undefined;
   body: string;
 }
 
@@ -54,10 +57,14 @@ beforeAll(async () => {
     });
     req.on('end', () => {
       const headerId = req.headers['x-request-id'];
+      const headerXff = req.headers['x-forwarded-for'];
+      const headerUa = req.headers['user-agent'];
       received.push({
         url: req.url ?? '',
         method: req.method,
         requestId: typeof headerId === 'string' ? headerId : undefined,
+        xForwardedFor: typeof headerXff === 'string' ? headerXff : undefined,
+        userAgent: typeof headerUa === 'string' ? headerUa : undefined,
         body,
       });
       handler(req, res);
@@ -253,6 +260,67 @@ describe('x-request-id handling (AC-M08.5)', () => {
     await apiGet('/api/v1/health/ready', Health, { requestId: 'explicit-rid-7' });
 
     expect(received[0]?.requestId).toBe('explicit-rid-7');
+  });
+});
+
+describe('client info forwarding (FR-2.6)', () => {
+  const okHandler = (_req: IncomingMessage, res: ServerResponse): void => {
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ ok: true }));
+  };
+  const okSchema = z.object({ ok: z.boolean() });
+
+  it('forwards x-forwarded-for and user-agent when client is passed', async () => {
+    handler = okHandler;
+    await apiPost('/api/v1/auth/login', { email: 'a@b.co', password: 'secret' }, okSchema, {
+      client: { ip: ' 203.0.113.9 ', userAgent: ' Firefox/1.0 ' },
+    });
+
+    expect(received[0]?.xForwardedFor).toBe('203.0.113.9');
+    expect(received[0]?.userAgent).toBe('Firefox/1.0');
+  });
+
+  it('does not forward client headers when client is absent', async () => {
+    handler = okHandler;
+    await apiPost('/api/v1/auth/login', { email: 'a@b.co', password: 'secret' }, okSchema);
+
+    expect(received[0]?.xForwardedFor).toBeUndefined();
+    // `node` is undici's transport default: no client user-agent was injected.
+    expect(received[0]?.userAgent).toBe('node');
+  });
+
+  it('drops an invalid or oversized ip and a null ip', async () => {
+    handler = okHandler;
+    await apiPost('/p', {}, okSchema, { client: { ip: 'evil;drop', userAgent: null } });
+    await apiPost('/p', {}, okSchema, { client: { ip: '1'.repeat(65), userAgent: null } });
+    await apiPost('/p', {}, okSchema, { client: { ip: '', userAgent: null } });
+    await apiPost('/p', {}, okSchema, { client: { ip: null, userAgent: null } });
+
+    expect(received.map((entry) => entry.xForwardedFor)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('clientInfoFromHeaders picks the rightmost x-forwarded-for entry', () => {
+    const info = clientInfoFromHeaders(
+      new Headers({
+        'x-forwarded-for': '198.51.100.1, 203.0.113.7',
+        'user-agent': ' Mozilla/5.0 ',
+      }),
+    );
+
+    expect(info).toEqual({ ip: '203.0.113.7', userAgent: 'Mozilla/5.0' });
+  });
+
+  it('clientInfoFromHeaders falls back to x-real-ip, then null', () => {
+    expect(clientInfoFromHeaders(new Headers({ 'x-real-ip': ' 203.0.113.5 ' }))).toEqual({
+      ip: '203.0.113.5',
+      userAgent: null,
+    });
+    expect(clientInfoFromHeaders(new Headers())).toEqual({ ip: null, userAgent: null });
   });
 });
 
