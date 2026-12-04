@@ -35,13 +35,13 @@ path from that file's own directory to `packages/ui/src` (for example a file at
 
 ## Theming
 
-CSS-only: `prefers-color-scheme` picks the theme; `data-theme="light|dark"` on
-`<html>` pins it. No JS, no flash (apps may add an inline persistence script).
+CSS-only: tokens are `light-dark()` pairs; `color-scheme` follows the system and
+`data-theme="light|dark"` on `<html>` pins it. No JS, no flash (apps may add an inline persistence script).
 
 ## Adding a primitive
 
 1. Copy the shadcn component, adapt every class to the tokens (no raw colors).
-2. Use `cn()` and cva for variants; `forwardRef` and native props pass through.
+2. Use `cn()` and cva for variants; `ref` is a normal prop (React 19) and native props pass through.
 3. Client-only hooks go behind `'use client'` where actually needed.
 4. Add a test: render, ref/props forwarding, keyboard, zero-violation axe check.
 5. Primitives are **owned code**. The shadcn CLI is optional and pinned:

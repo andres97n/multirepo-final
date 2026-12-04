@@ -70,22 +70,26 @@ function contrast(foreground: string, background: string): number {
   return (brighter + 0.05) / (dimmer + 0.05);
 }
 
-const lightMatch = /:root\s*\{([^}]*)\}/.exec(css);
-const mediaMatch =
-  /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme=['"]light['"]\]\)\s*\{([^}]*)\}/.exec(
-    css,
-  );
-const attributeMatch = /:root\[data-theme=['"]dark['"]\]\s*\{([^}]*)\}/.exec(css);
-
-if (lightMatch === null || mediaMatch === null || attributeMatch === null) {
-  throw new Error(
-    'tokens.css must define :root, prefers-color-scheme dark and [data-theme="dark"] blocks',
-  );
+function blockFor(selector: RegExp): string {
+  const match = selector.exec(css);
+  if (match === null) {
+    throw new Error(`tokens.css must define a block matching ${selector.source}`);
+  }
+  return match[1] ?? '';
 }
 
-const light = parseDeclarations(lightMatch[1] ?? '');
-const darkMedia = parseDeclarations(mediaMatch[1] ?? '');
-const darkAttribute = parseDeclarations(attributeMatch[1] ?? '');
+const rootBlock = blockFor(/:root\s*\{([^}]*)\}/);
+
+const light: Declarations = {};
+const dark: Declarations = {};
+for (const [name, value] of Object.entries(parseDeclarations(rootBlock))) {
+  const pair = /^light-dark\(\s*(#[0-9a-f]+)\s*,\s*(#[0-9a-f]+)\s*\)$/i.exec(value);
+  if (pair === null) {
+    throw new Error(`${name} must be light-dark(<hex>, <hex>), got ${value}`);
+  }
+  light[name] = pair[1] ?? '';
+  dark[name] = pair[2] ?? '';
+}
 
 const REQUIRED_TOKENS = [
   'background',
@@ -115,27 +119,27 @@ describe('tokens.css', () => {
   it('defines every required token in both themes', () => {
     for (const name of REQUIRED_TOKENS) {
       expect(light, `light --${name}`).toHaveProperty(`--${name}`);
-      expect(darkMedia, `dark --${name}`).toHaveProperty(`--${name}`);
+      expect(dark, `dark --${name}`).toHaveProperty(`--${name}`);
     }
   });
 
   it('flips the background token in dark mode (AC-M07.4)', () => {
-    expect(token(darkMedia, '--background')).not.toBe(token(light, '--background'));
-    expect(token(darkAttribute, '--background')).not.toBe(token(light, '--background'));
+    expect(token(dark, '--background')).not.toBe(token(light, '--background'));
   });
 
-  it('keeps the prefers-color-scheme block and the data-theme block identical', () => {
-    expect(darkMedia).toEqual(darkAttribute);
-  });
-
-  it('follows prefers-color-scheme but honours a light data-theme override', () => {
-    expect(css).toContain('@media (prefers-color-scheme: dark)');
-    expect(mediaMatch[0].replaceAll("'", '"')).toContain(':root:not([data-theme="light"])');
+  it('follows the system scheme unless data-theme pins one', () => {
+    expect(rootBlock).toMatch(/color-scheme:\s*light dark;/);
+    for (const theme of ['light', 'dark']) {
+      const block = blockFor(
+        new RegExp(String.raw`:root\[data-theme=['"]${theme}['"]\]\s*\{([^}]*)\}`),
+      );
+      expect(block.trim()).toBe(`color-scheme: ${theme};`);
+    }
   });
 
   it('meets WCAG AA contrast (4.5:1) for every pair in both themes (AC-M07.7)', () => {
     for (const [foreground, background] of CONTRAST_PAIRS) {
-      for (const theme of [light, darkMedia]) {
+      for (const theme of [light, dark]) {
         const ratio = contrast(token(theme, `--${foreground}`), token(theme, `--${background}`));
         expect(ratio, `${foreground}/${background} contrast`).toBeGreaterThanOrEqual(4.5);
       }
@@ -143,7 +147,7 @@ describe('tokens.css', () => {
   });
 
   it('keeps the ring token visible against the background (>= 3:1)', () => {
-    for (const theme of [light, darkMedia]) {
+    for (const theme of [light, dark]) {
       const ratio = contrast(token(theme, '--ring'), token(theme, '--background'));
       expect(ratio, 'ring/background contrast').toBeGreaterThanOrEqual(3);
     }
