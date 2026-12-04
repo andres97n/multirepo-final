@@ -11,6 +11,25 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.0.0] - 2026-12-03
+
+_M16: v1 acceptance. Every PRD §9 criterion was proven from a clean state on Windows and in Linux CI. The evidence is in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md)._
+
+### Tooling
+
+- **20:32 — `6cf59a7` fix(repo): declare no outputs for the turbo test task** — `pnpm test` runs with zero Turbo warnings. `turbo.json` `test.outputs` is `[]`. Only `test:coverage` writes `coverage/**`.
+- **20:32 — `c871c5b` fix(web): run Playwright against the shipped standalone server** — the new `apps/web/scripts/e2e-web-server.mjs` copies `.next/static` (and `public/`) into `.next/standalone` and runs its `server.js`, the server the image ships. It replaces `next start`, which warns under `output: 'standalone'`. `e2e/env.ts` pins `HOSTNAME=localhost`, because CI runners set `HOSTNAME` to the machine name and the standalone server binds to it.
+- **20:32 — `59e9046` docs(skills): scan the work tree in /scaffold doc checks after git init** — with `git grep --no-index --exclude-standard`. A fresh index is empty, so a plain `git grep` found nothing.
+
+### Architecture
+
+- **20:32 — `386e263` fix(repo): mark e2e env and allowBuilds leftovers for module pruning** — `modules:apply` prunes the last module leftovers. New regions: `db-mongo` and `auth` in `apps/web/e2e/env.ts` (Mongo e2e env, JWT and lockout env) and in `pnpm-workspace.yaml` (`argon2` and `mongodb-memory-server` `allowBuilds`). Both files are now listed in `modules.json`.
+- **20:32 — `c234e4c` refactor(api): remove the unused `DATABASE_CONNECTION_NAME` token** — removed from `infra/database/core` and both adapters (nothing injected it). `AppConfig` is now a plain type re-export.
+
+### Base feature
+
+- **20:32 — `fa48195` docs(release): record v1.0.0 acceptance evidence; M16 done** — evidence in `docs/releases/v1.0.0.md`. M16 is Done, and `boilerplate.version` is `1.0.0`.
+
 ## [0.14.2] - 2026-12-03
 
 _Local image sizes explained: Docker Desktop's containerd image store counts images differently from the CI runner._
