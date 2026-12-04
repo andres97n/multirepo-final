@@ -25,6 +25,8 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import process from 'node:process';
 
+import { validateWithout } from './modules.mjs';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const SCRIPT = join(__dirname, 'modules.mjs');
@@ -235,6 +237,36 @@ describe('modules.mjs check', () => {
   });
 });
 
+describe('modules.mjs validateWithout', () => {
+  const manifest = {
+    modules: [
+      { name: 'db-mongo', kind: 'db', group: 'db' },
+      { name: 'db-postgres', kind: 'db', group: 'db' },
+      { name: 'auth', kind: 'optional', group: 'auth' },
+    ],
+  };
+
+  it('flags a name that is not an optional module', () => {
+    assert.deepEqual(validateWithout(manifest, ['autth']), [
+      'unknown module "autth"; optional modules: auth',
+    ]);
+  });
+
+  it('points db-group names at --db', () => {
+    assert.deepEqual(validateWithout(manifest, ['db-postgres']), [
+      'db-postgres: use --db=<engine> to choose the database',
+    ]);
+  });
+
+  it('accepts an optional module name', () => {
+    assert.deepEqual(validateWithout(manifest, ['auth']), []);
+  });
+
+  it('accepts an empty --without=', () => {
+    assert.deepEqual(validateWithout(manifest, []), []);
+  });
+});
+
 describe('modules.mjs apply', () => {
   it('applies --db=mongo --without=auth (removes auth and db-postgres)', () => {
     const root = makeTempFixture();
@@ -422,6 +454,30 @@ describe('modules.mjs apply', () => {
     }
   });
 
+  it('fails on an unknown --without= name before touching any file', () => {
+    const root = makeTempFixture();
+    try {
+      const before = snapshotTree(root);
+      const { stderr, code } = run(root, ['apply', '--db=mongo', '--without=autth', '--dry-run']);
+      assert.equal(code, 1);
+      assert.match(stderr, /autth/);
+      assert.deepEqual(snapshotTree(root), before, 'a rejected apply must not write anything');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('fails on a db-group name in --without=', () => {
+    const root = makeTempFixture();
+    try {
+      const { stderr, code } = run(root, ['apply', '--db=mongo', '--without=db-postgres']);
+      assert.equal(code, 1);
+      assert.match(stderr, /use --db=<engine> to choose the database/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('refuses to write when a marker file is unbalanced', () => {
     const root = makeTempFixture();
     try {
@@ -447,8 +503,10 @@ describe('modules.mjs apply idempotency', () => {
       // Snapshot the tree after first apply
       const snapshot = snapshotTree(root);
 
-      // Second apply (should have nothing to do)
-      const { code: code2 } = run(root, ['apply', '--db=postgres', '--without=auth']);
+      // Second apply (should have nothing to do). `auth` is no longer in the
+      // rewritten manifest, so it is not passed to --without (validateWithout
+      // would reject it); the selection is already what the tree holds.
+      const { code: code2 } = run(root, ['apply', '--db=postgres']);
       assert.equal(code2, 0);
 
       // No changes
@@ -547,7 +605,9 @@ describe('modules.mjs perf-budgets pruning', () => {
       assert.ok(!readFileSync(join(root, 'lighthouserc.json'), 'utf8').includes('/login'));
 
       const snapshot = snapshotTree(root);
-      const second = run(root, ['apply', '--db=mongo', '--without=auth']);
+      // `auth` is gone from the rewritten manifest, so the idempotent re-run
+      // only pins the engine (validateWithout would reject --without=auth).
+      const second = run(root, ['apply', '--db=mongo']);
       assert.equal(second.code, 0);
       assert.ok(!second.stdout.includes('perf-budgets.json'), 'second apply has nothing to prune');
       assert.deepEqual(snapshotTree(root), snapshot);
