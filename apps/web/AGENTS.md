@@ -182,6 +182,7 @@ There is no `public/` folder; add a `COPY` for it in the runtime stage when one 
 - Firefox and WebKit are optional and not configured; the matrix is Chromium only (M10 scope).
 - The root scripts install Chromium if it is missing (a no-op once cached).
 - The api side is `apps/api/scripts/e2e-server.mjs`. It reads the engine from `apps/api/src/app.module.ts`: MongoDB runs in memory; Postgres runs in Docker (private compose project `e2e`, port 5434, migrated with `db:migrate`), so Docker must be running. `e2e/global-teardown.ts` removes the container.
+- The web side is `scripts/e2e-web-server.mjs`: after `pnpm build` it copies `.next/static` (and `public/`) into `.next/standalone` and runs the standalone `server.js`, the same server the image ships. `next start` does not support `output: 'standalone'`. The server binds to `HOSTNAME`, which CI runners set to the machine name, so `webEnv` pins it to `localhost`.
 - Submit buttons that depend on client code should stay disabled until hydration (see `login-form.tsx`); tests then wait with `toBeEnabled()`, never `networkidle`.
 
 ## Gates (web-specific)

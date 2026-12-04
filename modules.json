@@ -25,7 +25,9 @@
         "compose.yaml",
         "docker/api.env.example",
         "apps/api/src/modules/auth/auth.module.ts",
-        "apps/api/vitest.config.mts"
+        "apps/api/vitest.config.mts",
+        "apps/web/e2e/env.ts",
+        "pnpm-workspace.yaml"
       ],
       "deps": {
         "api": ["mongoose"],
@@ -132,7 +134,8 @@
         "turbo.json",
         "packages/contracts/tsdown.config.ts",
         "compose.yaml",
-        "apps/web/Dockerfile"
+        "apps/web/Dockerfile",
+        "pnpm-workspace.yaml"
       ],
       "deps": {
         "api": ["@nestjs/jwt", "argon2"],
