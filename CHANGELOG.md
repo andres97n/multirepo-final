@@ -11,6 +11,13 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [Unreleased]
+
+### Tooling
+
+- **2026-12-04 14:36 — `fb7ed5d` chore(deps): pin node.js to v24.23.0** — `.nvmrc` pins the exact Node release instead of `24` (#17).
+- **2026-12-04 14:36 — `fcfd56f` chore(deps): pin dependencies** — the Dockerfiles pin the `docker/dockerfile` syntax image by digest and move to a newer `node:24-trixie-slim` digest; both compose files pin `postgres:17` by digest (#16).
+
 ## [1.1.2] - 2026-12-04
 
 _Modern Web Guidance pass over `apps/web` and `packages/ui`._
