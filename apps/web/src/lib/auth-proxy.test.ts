@@ -22,9 +22,15 @@ vi.mock('./api-client.server', async (importOriginal) => {
 
 import { apiPost } from './api-client.server';
 import { authProxy } from './auth-proxy';
-import { encryptSession } from './session';
+import { decryptSession, encryptSession, type SessionPayload } from './session';
+
+vi.mock('./session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./session')>();
+  return { ...actual, decryptSession: vi.fn(actual.decryptSession) };
+});
 
 const apiPostMock = vi.mocked(apiPost);
+const decryptSpy = vi.mocked(decryptSession);
 
 const PAIR: TokenPair = {
   accessToken: 'fresh-access-token',
@@ -60,6 +66,7 @@ function dashboardRequest(): NextRequest {
 
 beforeEach(() => {
   apiPostMock.mockReset();
+  decryptSpy.mockClear();
 });
 
 describe('authProxy refresh dedupe (FR-2.8)', () => {
@@ -74,8 +81,13 @@ describe('authProxy refresh dedupe (FR-2.8)', () => {
 
     const first = authProxy(dashboardRequest(), headersA, setCookiesA);
     const second = authProxy(dashboardRequest(), headersB, setCookiesB);
-    // Let both callers reach the in-flight map while the api is still pending.
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    // Wait until both callers have decrypted their session, so both reach the in-flight map.
+    await vi.waitFor(() => {
+      expect(decryptSpy).toHaveBeenCalledTimes(2);
+    });
+    await Promise.all(
+      decryptSpy.mock.results.map((r) => r.value as Promise<SessionPayload | null>),
+    );
     gate.resolve(PAIR);
 
     await expect(first).resolves.toBeNull();
