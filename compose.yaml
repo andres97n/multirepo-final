@@ -49,7 +49,7 @@ services:
         condition: service_healthy
   # @module:db-mongo
   mongo:
-    image: mongo:8.0
+    image: mongo:8.0@sha256:9441accde1ef1963cd2c03f8b375d0e68fd0eec1ee087fb5735a4a688023e4f4
     env_file: ${MONGO_ENV_FILE:-docker/mongo.env}
     volumes:
       - mongo-data:/data/db

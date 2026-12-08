@@ -1,7 +1,7 @@
 services:
   # @module:db-mongo
   mongo:
-    image: mongo:8.0
+    image: mongo:8.0@sha256:9441accde1ef1963cd2c03f8b375d0e68fd0eec1ee087fb5735a4a688023e4f4
     ports:
       - '127.0.0.1:${MONGO_PORT:-27017}:27017'
     volumes:
