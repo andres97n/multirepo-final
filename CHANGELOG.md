@@ -13,6 +13,10 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+### Security
+
+- **2026-12-06 19:34 — `68ee8ca` chore(deps): update dependency minimatch to v11.0.10** — the `pnpm-workspace.yaml` override moves from 11.0.9 to 11.0.10 for GHSA-3924-r96c-gp9w (low). A transitive `minimatch@11.0.8` outside the override is still in the affected range (#43).
+
 ### Tooling
 
 - **2026-12-04 14:36 — `fb7ed5d` chore(deps): pin node.js to v24.23.0** — `.nvmrc` pins the exact Node release instead of `24` (#17).
