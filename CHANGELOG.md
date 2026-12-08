@@ -11,14 +11,20 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
-## [Unreleased]
+## [1.1.3] - 2026-12-07
+
+_Dependency pins, a low-severity advisory and a flaky test._
 
 ### Security
 
+- **2026-12-07 20:57 — `17d7ca2` chore(deps): update transitive minimatch to 11.0.10** — lockfile only: the remaining 11.0.8 and 11.0.9 copies move to 11.0.10, which closes GHSA-3924-r96c-gp9w.
 - **2026-12-06 19:34 — `68ee8ca` chore(deps): update dependency minimatch to v11.0.10** — the `pnpm-workspace.yaml` override moves from 11.0.9 to 11.0.10 for GHSA-3924-r96c-gp9w (low). A transitive `minimatch@11.0.8` outside the override is still in the affected range (#43).
 
 ### Tooling
 
+- **2026-12-07 20:57 — `dc52cf7` test(web): wait for both session decrypts in the refresh dedupe test** — the `authProxy` dedupe test no longer relies on a 20 ms sleep, which failed intermittently in CI.
+- **2026-12-07 20:57 — `61d03d8` chore(deps): pin node.js** — the Dockerfiles use the `24.23.0-trixie-slim` tag with the same digest (#45).
+- **2026-12-07 20:50 — `a6446ed` chore(deps): pin mongo docker tag to 9441acc** — both compose files pin `mongo:8.0` by digest (#44).
 - **2026-12-04 14:36 — `fb7ed5d` chore(deps): pin node.js to v24.23.0** — `.nvmrc` pins the exact Node release instead of `24` (#17).
 - **2026-12-04 14:36 — `fcfd56f` chore(deps): pin dependencies** — the Dockerfiles pin the `docker/dockerfile` syntax image by digest and move to a newer `node:24-trixie-slim` digest; both compose files pin `postgres:17` by digest (#16).
 
