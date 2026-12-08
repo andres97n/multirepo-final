@@ -28,6 +28,6 @@ allowBuilds:
 # its parents (typescript-estree; drizzle-kit's @esbuild-kit; eslint and argon2's
 # cross-env for cross-spawn) ship a patched range.
 overrides:
-  'minimatch@>=7.0.0 <11.0.1': 11.0.9 # GHSA-g3hv-75wg-m249
+  'minimatch@>=7.0.0 <11.0.1': 11.0.10 # GHSA-g3hv-75wg-m249
   'esbuild@<0.25.0': 0.25.12 # GHSA-67mh-4wv8-2f99
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2 # GHSA-ghv9-86vm-4v8m
