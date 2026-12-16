@@ -11,6 +11,13 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [Unreleased]
+
+### Security
+
+- **2026-12-15 22:13 — `561767a` chore(deps): update mongodb-memory-server to 12.0.0** — the transitive dev-only mongodb driver 7.5.0 moves to a patched release; closes GHSA-qmhq-mh7j-xr7c (critical), GHSA-77w5-j825-v4qm (high) and GHSA-c5cf-gf4q-92vj (medium). The test binary stays pinned at MongoDB 8.0.4. The production driver was already patched.
+- **2026-12-15 22:13 — `561767a` chore(deps): update @lhci/cli to 0.17.0** — removes the dev-only glob 7.2.3 (via rimraf 3 and chrome-launcher 0.13); closes GHSA-c6wh-w8c3-cv3g (medium). Lighthouse moves 13.6 -> 13.8.
+
 ## [1.1.3] - 2026-12-07
 
 _Dependency pins, a low-severity advisory and a flaky test._
