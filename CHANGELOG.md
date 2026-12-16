@@ -11,7 +11,9 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
-## [Unreleased]
+## [1.1.4] - 2026-12-15
+
+_Dev-dependency updates that close four Dependabot alerts._
 
 ### Security
 
