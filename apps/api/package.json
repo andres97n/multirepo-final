@@ -50,7 +50,7 @@
     "@repo/config-eslint": "workspace:*",
     "@repo/config-typescript": "workspace:*",
     "@swc-node/register": "1.12.1",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.31",
     "@types/express": "5.0.6",
     "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
