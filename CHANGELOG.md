@@ -11,6 +11,18 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.1.5] - 2026-12-22
+
+_Renovate updates: a MongoDB security patch and a newer SWC._
+
+### Security
+
+- **2026-12-21 05:14 — `9e43ba8` chore(deps): update mongo:8.0 docker digest to 409c6c0** — both compose files move the MongoDB image from 8.0.38 to 8.0.40, a security patch release (#52).
+
+### Tooling
+
+- **2026-12-21 05:15 — `ae2c132` chore(deps): update dependency @swc/core to v1.16.31** — dev-only, from 1.16.22; used by tests and the `@swc-node/register` scripts, not by the `tsc` build (#53).
+
 ## [1.1.4] - 2026-12-15
 
 _Dev-dependency updates that close four Dependabot alerts._
