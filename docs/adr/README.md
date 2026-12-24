@@ -25,6 +25,7 @@ One file per decision, numbered in order. ADRs are immutable: to change a decisi
 | [0017](./0017-refresh-grace-winner-pair-and-client-ip.md)  | Refresh grace re-serves the winner's pair; the BFF forwards the client IP   | Accepted                                                                          | 2026-12-04 |
 | [0018](./0018-plain-success-bodies.md)                     | Success responses are the plain contract payload                            | Accepted                                                                          | 2026-12-04 |
 | [0019](./0019-record-status-logical-delete.md)             | Record status and logical delete in the DB adapters                         | Accepted                                                                          | 2026-12-23 |
+| [0020](./0020-base-first-fixes.md)                         | Base-first fixes for child projects                                         | Proposed                                                                          | 2026-12-24 |
 
 Partial supersession: 0014 replaces only the runtime base image of 0012; 0016 replaces only 0014's acceptance of the `libssl3t64` CVEs; 0017 replaces only 0006's grace-window behaviour and 0009's client-IP consequence. The rest of each older ADR stands.
 

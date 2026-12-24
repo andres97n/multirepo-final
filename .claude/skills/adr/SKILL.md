@@ -44,6 +44,8 @@ Use this skill when the user asks to create a new ADR, or to supersede an existi
 ## Rules
 
 - ADRs are **immutable** once accepted. Supersede, don't rewrite.
+- Use `Status: Proposed` instead of `Accepted` for an open decision, such as a
+  [base bug report from a child](../../../docs/FORKING.md#found-a-base-bug-or-improvement-in-a-child).
 - Always use the template format.
 - Cross-link both ways when superseding.
 - Never include secrets or sensitive values in ADRs.
