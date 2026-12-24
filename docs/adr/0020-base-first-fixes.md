@@ -1,6 +1,6 @@
 # ADR-0020 — Base-first fixes for child projects
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-24
 - Supersedes: — / Superseded-by: —
 
