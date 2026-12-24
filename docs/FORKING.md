@@ -81,6 +81,28 @@ When the child is far behind, or an Architecture change touches many files:
 
 This costs more up front but leaves no drift. Use it rather than cherry-picking dozens of commits.
 
+## Found a base bug or improvement in a child
+
+The fix starts in the base and reaches children from there. It is a base matter when the code exists in the base and the problem does not depend on the child's own code.
+
+### In the child
+
+1. **Stop.** Explain the problem to the user and wait. Don't edit base code on your own.
+2. **Open an ADR** with the `/adr` skill: `docs/adr/NNNN-base-<title>.md`, `Status: Proposed`, listed in the ADR index. Record the base version (`boilerplate.version`), the affected files, how to reproduce it and the proposed fix. This is the report that goes to the base.
+3. **Temporary patch, only if it blocks work and the user approves.** Keep it minimal, in its own commit, and note it in the child's CHANGELOG.
+
+**Security vulnerability.** Also add an entry to `.security/exceptions.json` so it is reviewed later (see [SECURITY.md](../SECURITY.md#exceptions)); CI fails once it expires. Send the details and reproduction only through the base's [private report](../SECURITY.md#reporting-a-vulnerability). The ADR and the exception name the affected area and nothing that helps exploit it, in case the repository is public.
+
+### In the base
+
+1. Branch from `develop` for the incident: `fix/<incident>` or `feature/<improvement>`.
+2. Make the change with its ADR and docs, keep the gates green and add the CHANGELOG entry.
+3. Open a PR, merge it into `develop` and make sure `develop` is pushed. Commit and push only when the user asks (AGENTS.md rule 11).
+
+### Back in the child
+
+Once the base releases it, bring it across with [Option A](#option-a-selective-merge-default). Revert the temporary patch first, remove the exception if there is one, and set the ADR to `Accepted`.
+
 ## CI and dependency policy in a child
 
 A child keeps two thin files. All shared policy lives in [`andres97n/platform-config`](https://github.com/andres97n/platform-config) (ADR-0013).

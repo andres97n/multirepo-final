@@ -41,15 +41,15 @@ Moderate and lower advisories, dev-only advisories and HIGH image findings are r
 
 Exceptions live in [`.security/exceptions.json`](./.security/exceptions.json). Each entry records a known finding that is accepted for a limited time:
 
-| Field        | Meaning                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| `id`         | `EXC-<year>-<n>`, never reused                                                            |
-| `tool`       | `pnpm-audit`, `trivy`, `codeql`, `gitleaks` or `dependency-review`                        |
-| `advisories` | GHSA/CVE ids. For `pnpm-audit` these are the advisories the gate stops blocking           |
-| `finding`    | what was found                                                                            |
-| `reason`     | why it is accepted (no fix upstream, not reachable, …)                                    |
-| `owner`      | who reviews it                                                                            |
-| `expires`    | `YYYY-MM-DD`. From the next day, CI fails until the entry is renewed or the finding fixed |
+| Field        | Meaning                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `id`         | `EXC-<year>-<n>`, never reused                                                                            |
+| `tool`       | `pnpm-audit`, `trivy`, `codeql`, `gitleaks`, `dependency-review`, or `agent-review` (no scanner found it) |
+| `advisories` | GHSA/CVE ids. For `pnpm-audit` these are the advisories the gate stops blocking                           |
+| `finding`    | what was found                                                                                            |
+| `reason`     | why it is accepted (no fix upstream, not reachable, …)                                                    |
+| `owner`      | who reviews it                                                                                            |
+| `expires`    | `YYYY-MM-DD`. From the next day, CI fails until the entry is renewed or the finding fixed                 |
 
 Process:
 

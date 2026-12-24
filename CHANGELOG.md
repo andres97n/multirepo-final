@@ -11,6 +11,14 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.2.1] - 2026-12-24
+
+_Base-first process for bugs and improvements found in child projects._
+
+### Tooling
+
+- **2026-12-24 14:07 — `ee7a035` docs(process): base-first fixes for child projects** ([ADR-0020](docs/adr/0020-base-first-fixes.md)) — agents in a child stop and report base bugs in a `Proposed` ADR, the fix lands in the base through an incident branch, and security findings get a dated exception (new `agent-review` tool value).
+
 ## [1.2.0] - 2026-12-24
 
 _Record status and logical delete in both database adapters._
