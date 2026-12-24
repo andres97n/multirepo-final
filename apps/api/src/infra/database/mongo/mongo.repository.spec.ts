@@ -1,5 +1,6 @@
-import mongoose, { Schema, type Connection, type Model } from 'mongoose';
+import mongoose, { type Connection, type Model } from 'mongoose';
 import { runRepositoryContract, type Widget } from '../core/testing/repository.contract';
+import { createBaseSchema } from './base-fields';
 import { MongoRepository, type MongoDocument } from './mongo.repository';
 import { startMemoryMongo } from './testing/mongo-memory';
 
@@ -8,7 +9,7 @@ type WidgetDocument = MongoDocument<Widget>;
 const WIDGET_FIELDS = ['id', 'sku', 'name', 'price', 'tags', 'active'] as const;
 
 function createWidgetModel(connection: Connection): Model<WidgetDocument> {
-  const schema = new Schema<WidgetDocument>({
+  const schema = createBaseSchema<WidgetDocument>({
     sku: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     price: { type: Number, required: true },
@@ -37,6 +38,10 @@ runRepositoryContract('mongo', async () => {
     cleanup: async () => {
       await connection.close();
       await stop();
+    },
+    // Physical wipe: the port's `delete()` is logical now (unique fields would stay taken).
+    reset: async () => {
+      await model.deleteMany({}).exec();
     },
   };
 });

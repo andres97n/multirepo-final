@@ -7,12 +7,14 @@ import { PasswordService } from './password.service';
 import { UsersRepository } from './users.repository';
 
 /** Outcome of one `seed:admin` attempt. */
-export type SeedResult = 'created' | 'exists' | 'invalid-email' | 'invalid-password';
+export type SeedResult = 'created' | 'exists' | 'deleted' | 'invalid-email' | 'invalid-password';
 
 /** The human-readable line for each outcome (also the CLI's stdout/stderr text). */
 const MESSAGES: Record<SeedResult, (email: string) => string> = {
   created: (email) => `seed:admin: created admin ${email}`,
   exists: (email) => `seed:admin: admin ${email} already exists; nothing changed`,
+  deleted: (email) =>
+    `seed:admin: admin ${email} exists but is deleted and cannot be used; nothing changed`,
   'invalid-email': () => 'seed:admin: SEED_ADMIN_EMAIL is not a valid e-mail address',
   'invalid-password': () => 'seed:admin: SEED_ADMIN_PASSWORD violates the password policy',
 };
@@ -51,7 +53,9 @@ export async function seedAdmin(
   } catch (error) {
     // Lost the (admittedly theoretical) concurrent-seed race: still idempotent.
     if (error instanceof ConflictError && error.field === 'email') {
-      return 'exists';
+      // The unique e-mail is held by a row the port hides: a logically
+      // deleted admin. It cannot be used and must not be recreated.
+      return (await users.findByEmail(normalized)) === null ? 'deleted' : 'exists';
     }
     throw error;
   }
@@ -140,7 +144,7 @@ export async function runSeed(deps: SeedDeps): Promise<void> {
       credentials.password,
     );
     const message = `${MESSAGES[result](credentials.email)}\n`;
-    if (result === 'invalid-email' || result === 'invalid-password') {
+    if (result === 'invalid-email' || result === 'invalid-password' || result === 'deleted') {
       deps.writeError(message);
       deps.exit(1);
       return;

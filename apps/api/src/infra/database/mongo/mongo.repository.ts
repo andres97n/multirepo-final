@@ -1,13 +1,14 @@
 import type { PageQuery } from '@repo/contracts';
-import { Types, type Model, type QueryFilter, type UpdateQuery } from 'mongoose';
+import mongoose, { Types, type Model, type QueryFilter, type UpdateQuery } from 'mongoose';
 import { MAX_PAGE_LIMIT } from '../core/constants';
 import { InvalidQueryError, NotFoundError } from '../core/errors';
 import type { Filter, Paginated } from '../core/query';
+import { DELETED_RECORD_STATUS, type SettableRecordStatus } from '../core/record-status';
 import type { Repository } from '../core/repository';
 import { mapMongoError } from './mongo-error.mapper';
 import { MongoQueryTranslator } from './mongo-query.translator';
 import { RESERVED_WRITE_KEYS } from './mongo.constants';
-import type { MongoDocument } from './mongo.types';
+import type { MongoDocument, MongoFilter } from './mongo.types';
 
 export type { MongoDocument } from './mongo.types';
 
@@ -21,8 +22,11 @@ function assertWritableKeys(data: object): void {
 }
 
 /**
- * Mongoose/MongoDB adapter for the `Repository<T>` port. All driver usage for
- * reads/writes lives here (AC-M04.9); feature code depends on the port only.
+ * Mongoose/MongoDB adapter for the `Repository<T>` port. Reads and writes
+ * ignore logically deleted documents (`recordStatus: 'deleted'`, set by
+ * `delete()`; legacy documents without the field count as not deleted). All
+ * driver usage for reads/writes lives here (AC-M04.9); feature code depends on
+ * the port only.
  */
 export abstract class MongoRepository<T extends { id: string }> implements Repository<T> {
   private readonly translator: MongoQueryTranslator;
@@ -38,7 +42,9 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
 
   async findById(id: string): Promise<T> {
     const _id = this.toObjectId(id);
-    const doc = await this.guard(() => this.model.findOne({ _id }).lean().exec());
+    const doc = await this.guard(() =>
+      this.model.findOne(this.withNotDeleted({ _id })).lean().exec(),
+    );
     const mapped = this.mapDoc(doc);
     if (mapped === null) {
       throw new NotFoundError();
@@ -48,12 +54,14 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
 
   async findOne(filter: Filter): Promise<T | null> {
     const conditions = this.translator.translateFilter(filter);
-    const doc = await this.guard(() => this.model.findOne(conditions).lean().exec());
+    const doc = await this.guard(() =>
+      this.model.findOne(this.withNotDeleted(conditions)).lean().exec(),
+    );
     return this.mapDoc(doc);
   }
 
   async findMany(page: PageQuery, filter: Filter = []): Promise<Paginated<T>> {
-    const conditions = this.translator.translateFilter(filter);
+    const conditions = this.withNotDeleted(this.translator.translateFilter(filter));
     const sort = this.translator.translateSort(page.sort);
     // PageQuery already caps the limit; clamp again defensively (AC-M04.2).
     const limit = Math.min(page.limit, MAX_PAGE_LIMIT);
@@ -85,7 +93,7 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     const doc = await this.guard(() =>
       this.model
         .findOneAndUpdate(
-          { _id } as QueryFilter<MongoDocument<T>>,
+          this.withNotDeleted({ _id }) as QueryFilter<MongoDocument<T>>,
           { $set: patch } as UpdateQuery<MongoDocument<T>>,
           { returnDocument: 'after', runValidators: true },
         )
@@ -99,9 +107,38 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     return mapped;
   }
 
+  async setStatus(id: string, status: SettableRecordStatus): Promise<T> {
+    const _id = this.toObjectId(id);
+    const doc = await this.guard(() =>
+      this.model
+        .findOneAndUpdate(
+          this.withNotDeleted({ _id }) as QueryFilter<MongoDocument<T>>,
+          this.statusUpdate(status),
+          { returnDocument: 'after', runValidators: true },
+        )
+        .lean()
+        .exec(),
+    );
+    const mapped = this.mapDoc(doc);
+    if (mapped === null) {
+      throw new NotFoundError();
+    }
+    return mapped;
+  }
+
+  /** Logical delete: the document stays, flagged `deleted`; unique fields stay occupied. */
   async delete(id: string): Promise<void> {
     const _id = this.toObjectId(id);
-    const doc = await this.guard(() => this.model.findOneAndDelete({ _id }).lean().exec());
+    const doc = await this.guard(() =>
+      this.model
+        .findOneAndUpdate(
+          this.withNotDeleted({ _id }) as QueryFilter<MongoDocument<T>>,
+          this.statusUpdate(DELETED_RECORD_STATUS),
+          { returnDocument: 'after' },
+        )
+        .lean()
+        .exec(),
+    );
     if (doc === null) {
       throw new NotFoundError();
     }
@@ -112,8 +149,20 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     if (_id === null) {
       return false;
     }
-    const doc = await this.guard(() => this.model.exists({ _id }));
+    const doc = await this.guard(() => this.model.exists(this.withNotDeleted({ _id })));
     return doc !== null;
+  }
+
+  /** Excludes logically deleted documents (missing field counts as not deleted). */
+  protected withNotDeleted(...filters: MongoFilter[]): MongoFilter {
+    return {
+      $and: [...filters, { recordStatus: mongoose.trusted({ $ne: DELETED_RECORD_STATUS }) }],
+    };
+  }
+
+  /** Marks the record and stamps `updatedAt` (every schema gets `timestamps` from `createBaseSchema`). */
+  private statusUpdate(status: SettableRecordStatus | 'deleted'): UpdateQuery<MongoDocument<T>> {
+    return { $set: { recordStatus: status, updatedAt: new Date() } };
   }
 
   /** Wraps a driver call so failures surface as core `DbError`s. */
@@ -142,7 +191,7 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     return String(objectId) === id ? objectId : null;
   }
 
-  /** Lean document → plain object with `id`, minus `_id`/`__v` and timestamps. */
+  /** Lean document → plain object with `id`, minus `_id`/`__v`, timestamps and `recordStatus`. */
   private mapDoc(doc: unknown): T | null {
     if (doc === null || doc === undefined || typeof doc !== 'object') {
       return null;
@@ -155,6 +204,7 @@ export abstract class MongoRepository<T extends { id: string }> implements Repos
     // keep the port shape even when a schema enables `timestamps`.
     delete plain.createdAt;
     delete plain.updatedAt;
+    delete plain.recordStatus;
     plain.id = _id === undefined ? undefined : String(_id);
     return plain as T;
   }

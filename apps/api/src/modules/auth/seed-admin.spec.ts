@@ -47,8 +47,23 @@ describe('seedAdmin (AC-M06.8)', () => {
 
   it('treats a concurrent duplicate (ConflictError on email) as "exists"', async () => {
     const { users, passwords } = build();
-    const create = vi.spyOn(users, 'create').mockRejectedValue(new ConflictError('email'));
+    // The other seeder writes the row between our pre-check and the insert,
+    // so the user exists when the branch re-reads the e-mail.
+    const create = vi.spyOn(users, 'create').mockImplementation((data) => {
+      users.put({ id: 'user-race', ...data });
+      return Promise.reject(new ConflictError('email'));
+    });
     await expect(seedAdmin(users, passwords, EMAIL, PASSWORD)).resolves.toBe('exists');
+    create.mockRestore();
+  });
+
+  it('reports "deleted" when the taken email belongs to a deleted account', async () => {
+    const { users, passwords } = build();
+    // The unique e-mail is held by a logically deleted user, which the port
+    // hides, so the re-read finds nothing.
+    const create = vi.spyOn(users, 'create').mockRejectedValue(new ConflictError('email'));
+    await expect(seedAdmin(users, passwords, EMAIL, PASSWORD)).resolves.toBe('deleted');
+    expect(users.rows.size).toBe(0);
     create.mockRestore();
   });
 
@@ -182,6 +197,18 @@ describe('runSeed (CLI orchestration with a faked application context)', () => {
       env: { SEED_ADMIN_EMAIL: EMAIL, SEED_ADMIN_PASSWORD: 'short' },
     });
     expect(h.writeError).toHaveBeenCalledWith(expect.stringContaining('password policy'));
+    expect(h.exit).toHaveBeenCalledWith(1);
+    expect(h.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('exits 1 when the taken email belongs to a deleted admin', async () => {
+    const { users, passwords } = build();
+    vi.spyOn(users, 'create').mockRejectedValue(new ConflictError('email'));
+    const h = harness(users, passwords);
+    await runSeed(h.deps);
+    expect(h.writeError).toHaveBeenCalledWith(
+      'seed:admin: admin Admin@Example.COM exists but is deleted and cannot be used; nothing changed\n',
+    );
     expect(h.exit).toHaveBeenCalledWith(1);
     expect(h.close).toHaveBeenCalledTimes(1);
   });

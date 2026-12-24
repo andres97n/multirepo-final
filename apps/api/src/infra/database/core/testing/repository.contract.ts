@@ -21,6 +21,11 @@ export interface RepositoryContractResult {
   repo: Repository<Widget>;
   allowedFields: readonly string[];
   cleanup: () => Promise<void>;
+  /**
+   * Physically empties the table/collection. Isolation cannot go through the
+   * port: `delete()` is a logical delete now, so it would leave `sku` taken.
+   */
+  reset: () => Promise<void>;
 }
 
 function widget(overrides: Partial<Omit<Widget, 'id'>> = {}): Omit<Widget, 'id'> {
@@ -33,19 +38,6 @@ function filter(field: string, op: FilterOp, value: FilterValue): Filter {
 
 function skus(items: Widget[]): string[] {
   return items.map((item) => item.sku);
-}
-
-/** Wipes all documents through the port itself (no adapter-specific APIs). */
-async function wipe(repo: Repository<Widget>): Promise<void> {
-  for (;;) {
-    const page = await repo.findMany({ page: 1, limit: 100 });
-    if (page.items.length === 0) {
-      return;
-    }
-    for (const item of page.items) {
-      await repo.delete(item.id);
-    }
-  }
 }
 
 const FIXTURE: Array<Omit<Widget, 'id'>> = [
@@ -82,7 +74,7 @@ export function runRepositoryContract(
     });
 
     beforeEach(async () => {
-      await wipe(ctx.repo);
+      await ctx.reset();
     });
 
     it('returns the whitelisted fields the suite relies on', () => {
@@ -142,6 +134,65 @@ export function runRepositoryContract(
       await ctx.repo.delete(created.id);
       expect(await ctx.repo.exists(created.id)).toBe(false);
       expect(await ctx.repo.exists('not-an-id')).toBe(false);
+    });
+
+    it('delete() hides the record from every port operation but keeps its row', async () => {
+      const created = await ctx.repo.create(widget({ sku: 'LD-1' }));
+      await ctx.repo.delete(created.id);
+
+      await expect(ctx.repo.findById(created.id)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await ctx.repo.findOne(filter('sku', 'eq', 'LD-1'))).toBeNull();
+      expect(await ctx.repo.exists(created.id)).toBe(false);
+
+      const page = await ctx.repo.findMany({ page: 1, limit: 100 });
+      expect(page.items).toHaveLength(0);
+      expect(page.total).toBe(0);
+
+      await expect(ctx.repo.update(created.id, { price: 1 })).rejects.toBeInstanceOf(NotFoundError);
+      await expect(ctx.repo.setStatus(created.id, 'active')).rejects.toBeInstanceOf(NotFoundError);
+      await expect(ctx.repo.delete(created.id)).rejects.toBeInstanceOf(NotFoundError);
+
+      // The row physically remains: its unique sku is still occupied.
+      const error = await ctx.repo.create(widget({ sku: 'LD-1' })).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictError);
+      expect((error as ConflictError).field).toBe('sku');
+    });
+
+    it('setStatus toggles active/inactive and inactive records stay visible', async () => {
+      const created = await ctx.repo.create(widget({ sku: 'ST-1' }));
+      expect(created).not.toHaveProperty('recordStatus');
+
+      const inactive = await ctx.repo.setStatus(created.id, 'inactive');
+      expect(inactive.id).toBe(created.id);
+      expect(inactive).not.toHaveProperty('recordStatus');
+
+      expect(await ctx.repo.findById(created.id)).toEqual(inactive);
+      expect((await ctx.repo.findOne(filter('sku', 'eq', 'ST-1')))?.id).toBe(created.id);
+      expect(await ctx.repo.exists(created.id)).toBe(true);
+
+      const page = await ctx.repo.findMany({ page: 1, limit: 100 }, filter('sku', 'eq', 'ST-1'));
+      expect(skus(page.items)).toEqual(['ST-1']);
+      expect(page.total).toBe(1);
+
+      // Inactive records stay writable through the port.
+      const updated = await ctx.repo.update(created.id, { price: 42 });
+      expect(updated.price).toBe(42);
+
+      const active = await ctx.repo.setStatus(created.id, 'active');
+      expect(await ctx.repo.findById(created.id)).toEqual(active);
+
+      await expect(ctx.repo.setStatus('not-an-id', 'active')).rejects.toBeInstanceOf(NotFoundError);
+    });
+
+    it('rejects recordStatus on create/update (adapter-owned field)', async () => {
+      const created = await ctx.repo.create(widget({ sku: 'RS-1' }));
+
+      await expect(
+        ctx.repo.create({ ...widget({ sku: 'RS-2' }), recordStatus: 'inactive' } as never),
+      ).rejects.toBeInstanceOf(InvalidQueryError);
+      await expect(
+        ctx.repo.update(created.id, { recordStatus: 'deleted' } as never),
+      ).rejects.toBeInstanceOf(InvalidQueryError);
     });
 
     it('treats malformed ids as NotFoundError for findById/update/delete', async () => {
