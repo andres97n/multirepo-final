@@ -85,7 +85,7 @@ describe('mongo auth data model (PRD §7)', () => {
     expect(stored.roles).toEqual(['user']);
   });
 
-  it('stores createdAt (only) for a created session', async () => {
+  it('stores createdAt and updatedAt dates for a created session', async () => {
     const user = await users.create({
       email: 'session-owner@example.com',
       passwordHash: '$argon2id$v=19$m=64,t=1,p=1$test-hash',
@@ -110,6 +110,59 @@ describe('mongo auth data model (PRD §7)', () => {
     });
     const stored = await raw(getSessionModel(connection), session.id);
     expect(stored.createdAt).toBeInstanceOf(Date);
-    expect(stored.updatedAt).toBeUndefined();
+    expect(stored.updatedAt).toBeInstanceOf(Date);
+  });
+
+  it('rotate (pipeline update) and revoke advance updatedAt', async () => {
+    const NOW = new Date('2026-11-22T12:00:00.000Z');
+    const PAST = new Date('2020-01-01T00:00:00.000Z');
+    const user = await users.create({
+      email: 'rotate-owner@example.com',
+      passwordHash: '$argon2id$v=19$m=64,t=1,p=1$test-hash',
+      roles: ['user'],
+      status: 'active',
+      failedLoginCount: 0,
+      lockedUntil: null,
+    });
+    const session = await sessions.create({
+      userId: user.id,
+      familyId: 'family-2',
+      tokenHash: 'rotate-advance-token-hash',
+      expiresAt: new Date('2026-12-11T12:00:00.000Z'),
+      familyExpiresAt: new Date('2027-01-03T12:00:00.000Z'),
+      revokedAt: null,
+      replacedBy: null,
+      previousTokenHash: null,
+      retiredTokenHashes: [],
+      rotatedAt: null,
+      ip: null,
+      userAgent: null,
+    });
+
+    /** Rewinds the stored `updatedAt` straight on the collection (raw driver write). */
+    async function rewindUpdatedAt(): Promise<void> {
+      await getSessionModel(connection).collection.updateOne(
+        { _id: new Types.ObjectId(session.id) },
+        { $set: { updatedAt: PAST } },
+      );
+    }
+
+    // The pipeline update must advance it, not only the $set fields.
+    await rewindUpdatedAt();
+    const rotated = await sessions.rotate(
+      session.id,
+      session.tokenHash,
+      { tokenHash: 'rotate-advanced-token-hash', expiresAt: new Date('2026-12-12T12:00:00.000Z') },
+      NOW,
+    );
+    expect(rotated).not.toBeNull();
+    const afterRotate = await raw(getSessionModel(connection), session.id);
+    expect(afterRotate.updatedAt).toBeInstanceOf(Date);
+    expect((afterRotate.updatedAt as Date).getTime()).toBeGreaterThan(PAST.getTime());
+
+    await rewindUpdatedAt();
+    await sessions.revoke(session.id, NOW);
+    const afterRevoke = await raw(getSessionModel(connection), session.id);
+    expect((afterRevoke.updatedAt as Date).getTime()).toBeGreaterThan(PAST.getTime());
   });
 });
