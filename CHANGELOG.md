@@ -11,6 +11,14 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.2.0] - 2026-12-24
+
+_Record status and logical delete in both database adapters._
+
+### Architecture
+
+- **2026-12-24 11:09 — `c258c33` feat(api): add record status and logical delete** ([ADR-0019](docs/adr/0019-record-status-logical-delete.md)) — every record has `recordStatus` (`active`, `inactive`, `deleted`). `Repository.delete()` now marks the record instead of removing it, and the new `Repository.setStatus()` toggles `active` / `inactive`. Deleted records are invisible through the port and keep their unique values. Mongo schemas are built with `createBaseSchema` (status and timestamps in one place), so sessions now store `updatedAt`. Deleting a user revokes their sessions, and `seed:admin` fails when the admin's email belongs to a deleted account. **Upgrade:** on Postgres run `db:migrate` (migration `0001`); Mongo needs nothing.
+
 ## [1.1.5] - 2026-12-22
 
 _Renovate updates: a MongoDB security patch and a newer SWC._
