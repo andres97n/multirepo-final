@@ -110,6 +110,7 @@ or to customize the module selection (DB engine, optional modules).
 9. **Update docs:**
    - `AGENTS.md`: adjust the "Modules" section to reflect the selected modules.
      Rewrite the "Purpose" and "Workflow" sections for the child: they describe the base.
+     Keep rule 12 ("Base first") as written, `multirepo-final` included.
    - Delete the base's own material, as [FORKING.md](../../../docs/FORKING.md#what-a-child-keeps-or-deletes)
      lists: `docs/prd.md`, `docs/plan.md`, `docs/milestones/` and `scripts/live-check/`
      (the `modules:matrix` script and its CI jobs too, step 8). Then remove every link
