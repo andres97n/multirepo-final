@@ -89,6 +89,7 @@ Real-database checks: [Live verification](docs/DEVELOPMENT-RULES.md#live-verific
 9. **ADRs.** Write one (`/adr` skill, template `docs/adr/0000-template.md`) for a new dependency or tool, a security trade-off, a new `modules.json` module, a changed default, or any choice a later reader would question. A plain feature module needs no ADR unless it adds a dependency or a trade-off. Accepted ADRs are immutable: supersede, never rewrite.
 10. **Docs.** Update the affected docs in the same change; `pnpm docs:check` must pass.
 11. Commit or push only when the user asks. OpenCode users should deny both in their local `opencode.json` (it is per machine and not tracked).
+12. **Base first.** In a child project (`package.json#name` is not `multirepo-final`), don't fix a bug or improve code that came from the base on your own: stop, tell the user and follow [Found a base bug or improvement in a child](docs/FORKING.md#found-a-base-bug-or-improvement-in-a-child).
 
 Per-area detail: [DEVELOPMENT-RULES.md](docs/DEVELOPMENT-RULES.md).
 
