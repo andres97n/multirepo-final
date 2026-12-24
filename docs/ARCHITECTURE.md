@@ -109,6 +109,7 @@ A server-rendered page that reads data:
 5. **Validation.** The global `ZodValidationPipe` validates body, query and params against DTOs built from contract schemas (`createZodDto`).
 6. **Controller → service (only when there is logic beyond the port) → port.** Services and controllers depend on the `Repository` port from `infra/database/core`; filters and sort fields are whitelisted per repository. `UsersController` calls its repository port directly.
 7. **Adapter → DB.** The active adapter translates the query, runs it and maps driver errors to `DbError`s.
+   Records are never removed by `Repository.delete()`: it sets `recordStatus` to `deleted`, and the port ignores those records ([ADR-0019](adr/0019-record-status-logical-delete.md)).
 8. **Response.** Success bodies are the plain payload of the route's contract schema, with no wrapper: `@ZodResponse` serializes what the handler returns. A paginated list is `{ items, page, limit, total }` (the `paginated()` helper in `@repo/contracts`). The `successEnvelope()` helper (`{ data, meta? }`) exists in contracts, but no route uses it. Any error becomes `{ error: { code, message, details?, requestId } }` in `AllExceptionsFilter`: `DbNotFound` → 404, `DbConflict` → 409 with `details.field`, invalid input → 400, an oversized body → 413 `PAYLOAD_TOO_LARGE`, an unsupported body encoding → 415 `UNSUPPORTED_MEDIA_TYPE`, DB down → 503. Any other non-HTTP error is a logged 500 `INTERNAL`. A driver error never leaks.
 
 ## Contract-first flow

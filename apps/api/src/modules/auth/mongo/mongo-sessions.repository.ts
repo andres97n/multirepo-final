@@ -20,8 +20,10 @@ function toSession(doc: unknown): Session | null {
   const _id = plain._id as string | Types.ObjectId | undefined;
   delete plain._id;
   delete plain.__v;
-  // Timestamps stay in the DB (schema `createdAt`, PRD §7).
+  // Timestamps stay in the DB (schema `timestamps`, PRD §7).
   delete plain.createdAt;
+  delete plain.updatedAt;
+  delete plain.recordStatus;
   plain.id = _id === undefined ? undefined : String(_id);
   return plain as unknown as Session;
 }
@@ -73,13 +75,13 @@ export class MongoSessionsRepository
         .findOneAndUpdate(
           // `updatePipeline: true` lets Mongoose accept the array (aggregation)
           // update form used for the atomic previous-hash capture.
-          {
+          this.withNotDeleted({
             _id,
             revokedAt: null,
             // Server-side comparison against the stored hash: a second, racing
             // rotation already moved it away and must not rotate again.
             tokenHash: expectedTokenHash,
-          },
+          }),
           // Pipeline form so `previousTokenHash` captures the old hash while
           // `tokenHash` moves to the new one in the same atomic write.
           [
@@ -111,7 +113,7 @@ export class MongoSessionsRepository
   async findActiveByFamily(familyId: string): Promise<Session | null> {
     const doc = await this.runGuard(() =>
       this.model
-        .find({ familyId, revokedAt: null })
+        .find(this.withNotDeleted({ familyId, revokedAt: null }))
         .sort({ rotatedAt: -1, _id: -1 })
         .limit(1)
         .lean()
@@ -128,7 +130,7 @@ export class MongoSessionsRepository
     const doc = await this.runGuard(() =>
       this.model
         .findOneAndUpdate(
-          { _id, revokedAt: null },
+          this.withNotDeleted({ _id, revokedAt: null }),
           { $set: { revokedAt: now } },
           { returnDocument: 'after' },
         )
@@ -142,13 +144,21 @@ export class MongoSessionsRepository
 
   async revokeFamily(familyId: string, now: Date): Promise<void> {
     await this.runGuard(() =>
-      this.model.updateMany({ familyId, revokedAt: null }, { $set: { revokedAt: now } }).exec(),
+      this.model
+        .updateMany(this.withNotDeleted({ familyId, revokedAt: null }), {
+          $set: { revokedAt: now },
+        })
+        .exec(),
     );
   }
 
   async revokeAllForUser(userId: string, now: Date): Promise<void> {
     await this.runGuard(() =>
-      this.model.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: now } }).exec(),
+      this.model
+        .updateMany(this.withNotDeleted({ userId, revokedAt: null }), {
+          $set: { revokedAt: now },
+        })
+        .exec(),
     );
   }
 

@@ -61,6 +61,7 @@ api conventions.
 ## Database rules
 
 - Features depend on `infra/database/core` ports only; throw/catch `DbError`s, never driver errors.
+- Every table or collection carries `recordStatus` (`active` / `inactive` / `deleted`, [ADR-0019](../../docs/adr/0019-record-status-logical-delete.md)): spread `baseColumns` (Postgres) or build the schema with `createBaseSchema` (Mongo); both also give it `createdAt` / `updatedAt`. `delete()` is a logical delete, `setStatus()` toggles `active` / `inactive`, and unique values of deleted records stay taken. A query that bypasses the port must exclude `deleted` itself.
 - New repository: extend `MongoRepository`, pass its field whitelist. Non-whitelisted filter/sort fields are 400.
 - `runRepositoryContract` (`infra/database/core/testing/repository.contract.ts`) proves that an adapter of the core `Repository` port behaves correctly, using its own sample entity (`Widget`). A feature repository tests its own adapters with a spec per engine, as auth does (`modules/auth/{mongo,postgres}/*.spec.ts`).
 - `autoIndex` is off in production: run `pnpm --filter api db:sync-indexes` on deploy.

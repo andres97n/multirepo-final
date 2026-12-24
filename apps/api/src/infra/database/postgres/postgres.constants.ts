@@ -30,12 +30,14 @@ export const UNAVAILABLE_MESSAGE_MARKERS: readonly string[] = [
 /** Unique constraints must be named `<table>_<column>_unique` (ADR-0005). */
 export const UNIQUE_SUFFIX = '_unique';
 
-/** Fields a caller may never write: identity and timestamps are adapter-owned. */
+/** Fields a caller may never write: identity, timestamps and record status are adapter-owned. */
 export const RESERVED_WRITE_KEYS: readonly string[] = [
   'id',
   '_id',
   'createdAt',
   'updatedAt',
+  'recordStatus',
   'created_at',
   'updated_at',
+  'record_status',
 ];
