@@ -180,6 +180,18 @@ export function runAuthRepositoryContract(
         );
       });
 
+      it('rejects recordFailedLogin and resetFailedLogins on deleted users with NotFoundError', async () => {
+        const created = await ctx.users.create(userData());
+        await ctx.users.delete(created.id);
+
+        expect(await rejected(ctx.users.recordFailedLogin(created.id, LOCK, NOW))).toBeInstanceOf(
+          NotFoundError,
+        );
+        expect(await rejected(ctx.users.resetFailedLogins(created.id))).toBeInstanceOf(
+          NotFoundError,
+        );
+      });
+
       it('setPasswordHash replaces only the hash, and bad ids are NotFoundError', async () => {
         const created = await ctx.users.create(userData());
         const updated = await ctx.users.setPasswordHash(
@@ -447,6 +459,25 @@ export function runAuthRepositoryContract(
         expect((await ctx.sessions.findById(theirs.id)).revokedAt).toBeNull();
       });
 
+      it('deleting a user revokes that user sessions and leaves other users sessions unrevoked', async () => {
+        const user = await ctx.users.create(userData());
+        const other = await ctx.users.create(userData());
+        const mine = [
+          await ctx.sessions.create(sessionData(user.id)),
+          await ctx.sessions.create(sessionData(user.id, { familyId: uuidv7() })),
+        ];
+        const theirs = await ctx.sessions.create(sessionData(other.id));
+
+        await ctx.users.delete(user.id);
+
+        // `delete` stamps the revocation with the wall clock, so assert it is
+        // set, not that it equals an injected instant.
+        for (const session of mine) {
+          expect((await ctx.sessions.findById(session.id)).revokedAt).not.toBeNull();
+        }
+        expect((await ctx.sessions.findById(theirs.id)).revokedAt).toBeNull();
+      });
+
       it('findActiveByFamily returns the unrevoked head, preferring the rotated row', async () => {
         const { session } = await createUserWithSession();
         expect((await ctx.sessions.findActiveByFamily(session.familyId))?.id).toBe(session.id);
@@ -465,6 +496,34 @@ export function runAuthRepositoryContract(
         expect(await ctx.sessions.findActiveByFamily(session.familyId)).toBeNull();
         expect(await ctx.sessions.findActiveByFamily(uuidv7())).toBeNull();
         expect(await ctx.sessions.findActiveByFamily('not-an-id')).toBeNull();
+      });
+
+      it('ignores deleted sessions: hidden from lookups, rotate loses, revoke is NotFoundError', async () => {
+        const { session } = await createUserWithSession();
+        const rotated = await ctx.sessions.rotate(
+          session.id,
+          session.tokenHash,
+          { tokenHash: randomHash(), expiresAt: days(8) },
+          NOW,
+        );
+        expect(rotated).not.toBeNull();
+        // Sanity: while alive the session answers through both hashes.
+        expect((await ctx.sessions.findByRetiredTokenHash(session.tokenHash))?.id).toBe(session.id);
+        expect((await ctx.sessions.findActiveByFamily(session.familyId))?.id).toBe(session.id);
+
+        await ctx.sessions.delete(session.id);
+
+        expect(await ctx.sessions.findByRetiredTokenHash(session.tokenHash)).toBeNull();
+        expect(await ctx.sessions.findActiveByFamily(session.familyId)).toBeNull();
+        expect(
+          await ctx.sessions.rotate(
+            session.id,
+            rotated?.tokenHash ?? '',
+            { tokenHash: randomHash(), expiresAt: days(9) },
+            NOW,
+          ),
+        ).toBeNull();
+        expect(await rejected(ctx.sessions.revoke(session.id, NOW))).toBeInstanceOf(NotFoundError);
       });
 
       it('deleteExpired removes only expired rows and reports the count', async () => {

@@ -188,31 +188,33 @@ Product-specific features, payments, email, file storage, multi-tenancy, OAuth/s
 
 ### User
 
-| Field                 | Type                   | Notes                           |
-| --------------------- | ---------------------- | ------------------------------- |
-| id                    | string                 | Mongo ObjectId hex / PG uuid v7 |
-| email                 | string                 | unique, lowercased              |
-| passwordHash          | string                 | argon2id                        |
-| roles                 | Role[]                 | default `['user']`              |
-| status                | `active` \| `disabled` |                                 |
-| failedLoginCount      | int                    | reset on success                |
-| lockedUntil           | datetime?              | progressive lock                |
-| createdAt / updatedAt | datetime               |                                 |
+| Field                 | Type                                | Notes                                                          |
+| --------------------- | ----------------------------------- | -------------------------------------------------------------- |
+| id                    | string                              | Mongo ObjectId hex / PG uuid v7                                |
+| email                 | string                              | unique, lowercased                                             |
+| passwordHash          | string                              | argon2id                                                       |
+| roles                 | Role[]                              | default `['user']`                                             |
+| status                | `active` \| `disabled`              |                                                                |
+| failedLoginCount      | int                                 | reset on success                                               |
+| lockedUntil           | datetime?                           | progressive lock                                               |
+| createdAt / updatedAt | datetime                            |                                                                |
+| recordStatus          | `active` \| `inactive` \| `deleted` | DB only ([ADR-0019](adr/0019-record-status-logical-delete.md)) |
 
 ### Session (refresh token)
 
-| Field           | Type      | Notes                   |
-| --------------- | --------- | ----------------------- |
-| id              | string    | becomes the `sid` claim |
-| userId          | string    | FK / ref                |
-| familyId        | string    | rotation chain          |
-| tokenHash       | string    | sha256, unique          |
-| expiresAt       | datetime  | sliding 7 d             |
-| familyExpiresAt | datetime  | absolute 30 d           |
-| revokedAt       | datetime? |                         |
-| replacedBy      | string?   | next session id         |
-| ip, userAgent   | string    | audit                   |
-| createdAt       | datetime  |                         |
+| Field                 | Type                                | Notes                                                          |
+| --------------------- | ----------------------------------- | -------------------------------------------------------------- |
+| id                    | string                              | becomes the `sid` claim                                        |
+| userId                | string                              | FK / ref                                                       |
+| familyId              | string                              | rotation chain                                                 |
+| tokenHash             | string                              | sha256, unique                                                 |
+| expiresAt             | datetime                            | sliding 7 d                                                    |
+| familyExpiresAt       | datetime                            | absolute 30 d                                                  |
+| revokedAt             | datetime?                           |                                                                |
+| replacedBy            | string?                             | next session id                                                |
+| ip, userAgent         | string                              | audit                                                          |
+| createdAt / updatedAt | datetime                            |                                                                |
+| recordStatus          | `active` \| `inactive` \| `deleted` | DB only ([ADR-0019](adr/0019-record-status-logical-delete.md)) |
 
 ## 8. Fork and migration model (from the diagram)
 

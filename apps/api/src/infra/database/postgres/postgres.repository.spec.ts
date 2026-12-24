@@ -14,5 +14,13 @@ class WidgetRepository extends PostgresRepository<Widget> {
 
 runRepositoryContract('postgres', async () => {
   const { db, stop } = await startPglite(WIDGETS_DDL);
-  return { repo: new WidgetRepository(db), allowedFields: WIDGET_FIELDS, cleanup: stop };
+  return {
+    repo: new WidgetRepository(db),
+    allowedFields: WIDGET_FIELDS,
+    cleanup: stop,
+    // Physical wipe: the port's `delete()` is logical now (unique skus would stay taken).
+    reset: async () => {
+      await db.delete(widgets);
+    },
+  };
 });

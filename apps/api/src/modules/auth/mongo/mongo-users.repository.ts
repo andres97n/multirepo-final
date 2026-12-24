@@ -9,6 +9,7 @@ import { MongoRepository } from '../../../infra/database/mongo/mongo.repository'
 import type { MongoDocument } from '../../../infra/database/mongo/mongo.types';
 import type { LockoutPolicy, User } from '../auth.types';
 import { UsersRepository } from '../users.repository';
+import { getSessionModel } from './session.schema';
 import { getUserModel } from './user.schema';
 
 /**
@@ -32,6 +33,7 @@ function toUser(doc: unknown): User | null {
   // Timestamps stay in the DB (schema `timestamps: true`, PRD §7).
   delete plain.createdAt;
   delete plain.updatedAt;
+  delete plain.recordStatus;
   plain.id = _id === undefined ? undefined : String(_id);
   return plain as unknown as User;
 }
@@ -52,12 +54,33 @@ function toObjectIdOrNull(id: string): Types.ObjectId | null {
  */
 @Injectable()
 export class MongoUsersRepository extends MongoRepository<User> implements UsersRepository {
+  /** Kept to reach the sessions collection from `delete()`. */
+  private readonly connection: Connection;
+
   constructor(@Inject(MONGO_CONNECTION) connection: Connection) {
     super(getUserModel(connection), USER_FIELDS);
+    this.connection = connection;
   }
 
   findByEmail(email: string): Promise<User | null> {
     return this.findOne([{ field: 'email', op: 'eq', value: email }]);
+  }
+
+  /**
+   * Logical delete (base), then revokes the user's live sessions so access
+   * tokens die with the account ("Disabling a user", apps/api AGENTS.md).
+   * If `super.delete` throws, sessions stay untouched; no transaction.
+   */
+  override async delete(id: string): Promise<void> {
+    await super.delete(id);
+    const now = new Date();
+    await this.runGuard(() =>
+      getSessionModel(this.connection)
+        .updateMany(this.withNotDeleted({ userId: id, revokedAt: null }), {
+          $set: { revokedAt: now },
+        })
+        .exec(),
+    );
   }
 
   async recordFailedLogin(id: string, lock: LockoutPolicy, now: Date): Promise<User> {
@@ -99,7 +122,7 @@ export class MongoUsersRepository extends MongoRepository<User> implements Users
     ];
     const doc = await this.runGuard(() =>
       this.model
-        .findOneAndUpdate({ _id }, stages, {
+        .findOneAndUpdate(this.withNotDeleted({ _id }), stages, {
           returnDocument: 'after',
           updatePipeline: true,
         })
@@ -121,7 +144,7 @@ export class MongoUsersRepository extends MongoRepository<User> implements Users
     const doc = await this.runGuard(() =>
       this.model
         .findOneAndUpdate(
-          { _id },
+          this.withNotDeleted({ _id }),
           { $set: { failedLoginCount: 0, lockedUntil: null } },
           { returnDocument: 'after', runValidators: true },
         )

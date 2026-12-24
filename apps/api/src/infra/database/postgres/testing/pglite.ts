@@ -25,6 +25,7 @@ export const WIDGETS_DDL = `
     id uuid PRIMARY KEY,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
+    record_status text NOT NULL DEFAULT 'active',
     sku text NOT NULL,
     name text NOT NULL,
     price double precision NOT NULL,

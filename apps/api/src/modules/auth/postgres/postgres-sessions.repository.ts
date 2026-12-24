@@ -23,11 +23,12 @@ import { sessions } from './sessions.table';
 /** Lookups the port performs; every one is a plain equality on these columns. */
 const SESSION_FIELDS = ['id', 'tokenHash', 'userId', 'familyId'] as const;
 
-/** Row -> `Session` entity: timestamps stay in the DB (mirrors the base mapper). */
+/** Row -> `Session` entity: timestamps and `recordStatus` stay in the DB (mirrors the base mapper). */
 function toSession(row: unknown): Session {
   const entity = { ...(row as Record<string, unknown>) };
   delete entity.createdAt;
   delete entity.updatedAt;
+  delete entity.recordStatus;
   return entity as unknown as Session;
 }
 
@@ -60,7 +61,7 @@ export class PostgresSessionsRepository
       this.db
         .select()
         .from(sessions)
-        .where(arrayContains(sessions.retiredTokenHashes, [tokenHash]))
+        .where(and(arrayContains(sessions.retiredTokenHashes, [tokenHash]), this.notDeleted()))
         .limit(1),
     );
     const row = rows[0];
@@ -94,6 +95,7 @@ export class PostgresSessionsRepository
             eq(sessions.id, id),
             isNull(sessions.revokedAt),
             eq(sessions.tokenHash, expectedTokenHash),
+            this.notDeleted(),
           ),
         )
         .returning(),
@@ -115,7 +117,7 @@ export class PostgresSessionsRepository
       this.db
         .select()
         .from(sessions)
-        .where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt)))
+        .where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt), this.notDeleted()))
         .orderBy(sql`${sessions.rotatedAt} desc nulls last`)
         .limit(1),
     );
@@ -131,7 +133,7 @@ export class PostgresSessionsRepository
       this.db
         .update(sessions)
         .set({ revokedAt: now, updatedAt: now })
-        .where(and(eq(sessions.id, id), isNull(sessions.revokedAt)))
+        .where(and(eq(sessions.id, id), isNull(sessions.revokedAt), this.notDeleted()))
         .returning({ id: sessions.id }),
     );
     if (rows.length === 0 && !(await this.exists(id))) {
@@ -147,7 +149,7 @@ export class PostgresSessionsRepository
       this.db
         .update(sessions)
         .set({ revokedAt: now, updatedAt: now })
-        .where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt))),
+        .where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt), this.notDeleted())),
     );
   }
 
@@ -159,7 +161,7 @@ export class PostgresSessionsRepository
       this.db
         .update(sessions)
         .set({ revokedAt: now, updatedAt: now })
-        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt))),
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), this.notDeleted())),
     );
   }
 

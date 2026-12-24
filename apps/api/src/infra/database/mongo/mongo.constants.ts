@@ -26,4 +26,4 @@ export const INVALID_VALUE_ERROR_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /** Fields a caller may never write: identity is owned by the adapter. */
-export const RESERVED_WRITE_KEYS: readonly string[] = ['id', '_id', '__v'];
+export const RESERVED_WRITE_KEYS: readonly string[] = ['id', '_id', '__v', 'recordStatus'];

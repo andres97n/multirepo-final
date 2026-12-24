@@ -1,25 +1,28 @@
 import type { PageQuery } from '@repo/contracts';
 import { Injectable, Inject } from '@nestjs/common';
-import { eq, getTableColumns, getTableName, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, getTableName, isNull, ne, sql } from 'drizzle-orm';
 import { validate as isUuid } from 'uuid';
 import { NotFoundError } from '../../../infra/database/core/errors';
 import type { Filter, Paginated } from '../../../infra/database/core/query';
+import { DELETED_RECORD_STATUS } from '../../../infra/database/core/record-status';
 import { POSTGRES_DB } from '../../../infra/database/postgres/postgres.constants';
 import { mapPostgresError } from '../../../infra/database/postgres/postgres-error.mapper';
 import { PostgresRepository } from '../../../infra/database/postgres/postgres.repository';
 import type { PostgresDb } from '../../../infra/database/postgres/postgres.types';
 import type { LockoutPolicy, User } from '../auth.types';
 import { UsersRepository } from '../users.repository';
+import { sessions } from './sessions.table';
 import { users } from './users.table';
 
 /** `role` (contract) is served by the array column `roles` in `list()`. */
 const USER_FIELDS = ['id', 'email', 'roles', 'status'] as const;
 
-/** Row -> `User` entity: timestamps stay in the DB (mirrors the base mapper). */
+/** Row -> `User` entity: timestamps and `recordStatus` stay in the DB (mirrors the base mapper). */
 function toUser(row: unknown): User {
   const entity = { ...(row as Record<string, unknown>) };
   delete entity.createdAt;
   delete entity.updatedAt;
+  delete entity.recordStatus;
   return entity as unknown as User;
 }
 
@@ -66,7 +69,7 @@ export class PostgresUsersRepository extends PostgresRepository<User> implements
           end`,
           updatedAt: now,
         })
-        .where(eq(users.id, id))
+        .where(and(eq(users.id, id), this.notDeleted()))
         .returning(),
     );
     const row = rows[0];
@@ -84,7 +87,7 @@ export class PostgresUsersRepository extends PostgresRepository<User> implements
       this.db
         .update(users)
         .set({ failedLoginCount: 0, lockedUntil: null, updatedAt: new Date() })
-        .where(eq(users.id, id))
+        .where(and(eq(users.id, id), this.notDeleted()))
         .returning(),
     );
     const row = rows[0];
@@ -92,6 +95,30 @@ export class PostgresUsersRepository extends PostgresRepository<User> implements
       throw new NotFoundError();
     }
     return toUser(row);
+  }
+
+  /**
+   * Logical delete (base), then revokes the user's live sessions so access
+   * tokens die with the account ("Disabling a user", apps/api AGENTS.md).
+   * If `super.delete` throws, sessions stay untouched; no transaction. The
+   * base `notDeleted()` is bound to `users`, so the sessions statement spells
+   * its own logical-delete exclusion.
+   */
+  override async delete(id: string): Promise<void> {
+    await super.delete(id);
+    const now = new Date();
+    await this.runGuard(() =>
+      this.db
+        .update(sessions)
+        .set({ revokedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(sessions.userId, id),
+            isNull(sessions.revokedAt),
+            ne(sessions.recordStatus, DELETED_RECORD_STATUS),
+          ),
+        ),
+    );
   }
 
   /** Login-time rehash: only the hash changes (core `update` also stamps updatedAt). */
