@@ -11,6 +11,14 @@ All notable changes to this project are documented here. Format based on [Keep a
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
 
+## [1.2.2] - 2026-12-24
+
+_ADR-0020 accepted._
+
+### Tooling
+
+- **2026-12-24 14:29 — `1bcc17b` docs(adr): accept ADR-0020** — the [base-first process](docs/adr/0020-base-first-fixes.md) moves from `Proposed` to `Accepted`.
+
 ## [1.2.1] - 2026-12-24
 
 _Base-first process for bugs and improvements found in child projects._
