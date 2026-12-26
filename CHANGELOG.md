@@ -15,6 +15,10 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
+_Clean start for child projects._
+
 ### Architecture
 
 - **2026-12-25 22:07 — `a87c169` feat(scaffold): give child projects a clean start** ([ADR-0021](docs/adr/0021-clean-start-for-child-projects.md), [ADR-0022](docs/adr/0022-report-base-bugs-as-issues.md), #66) — `modules:apply` prunes the docs with the code: Markdown files take marker regions, and the new `base` module owns the plan, ADRs, release notes, live checks and module matrix. `/scaffold` always removes it (`--without=base`), strips citations of base ADRs and renames the JWT issuer and audience. `scripts/scaffold-docs.test.mjs` proves the four combos. A child now reports base bugs as issues in the base, which supersedes ADR-0020. Also fixes a folder that ARCHITECTURE listed but does not exist, and adds the missing `db:migrate` step to the quick start.
