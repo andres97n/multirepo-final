@@ -7,31 +7,31 @@ How to start a project from this base, and how to pull later base changes into i
 1. **Clone, don't fork.** `git clone https://github.com/andres97n/multirepo-final.git my-app`. Fork only if you will contribute back to the base.
 2. **Fresh history.** Delete `.git`, then `git init`. Make the first commit when you ask for it (agents commit only on request, see AGENTS.md rule 11). Note the base version you started from: `package.json#boilerplate.version` (for example `0.14.0`).
 3. **Scaffold.** Run `/scaffold` (Claude Code or OpenCode). It asks for the DB engine, the optional modules, the app name, ports, CORS origins and the seed-admin email, then:
-   - runs `pnpm modules:apply --db=<engine> [--without=<modules>] --dry-run`, shows the summary and asks before the real run;
+   - runs `pnpm modules:apply --db=<engine> --without=base[,<modules>] --dry-run`, shows the summary and asks before the real run;
    - writes `.env` files with generated secrets, runs `pnpm install` (and the api `db:generate` script on Postgres);
    - runs the gates and writes an ADR with the selection and the pinned dependency versions.
 
    By hand, the same steps are in [README](../README.md#choosing-modules).
 
-4. **Customize only env, branding and deploy config.** App name, origins, ports, secrets, logos and copy, hosting. Everything else stays as the base has it, so later base changes apply cleanly.
+4. **Customize only env, branding and deploy config.** App name (JWT issuer and audience included), origins, ports, secrets, logos and copy, hosting. Everything else stays as the base has it, so later base changes apply cleanly.
 5. **Record it.** The scaffold ADR is the record. Add one for any later deviation from the base.
-6. **Check the docs.** Run `pnpm docs:check`. After pruning, the docs can still name a removed module's scripts or env vars (for example `db:migrate` in a Mongo-only child); delete those lines.
+6. **Check the docs.** `apply` prunes the docs with the code, so `pnpm docs:check` must pass without a manual rewrite. If it does not, that is a base bug: [report it](#found-a-base-bug-or-improvement-in-a-child).
 7. **CI and Renovate.** See [CI and dependency policy in a child](#ci-and-dependency-policy-in-a-child).
 
 Keep `package.json#boilerplate.version`. It says which base release the child is on; bump it each time you finish pulling base changes up to a release.
 
 ## What a child keeps or deletes
 
-The base carries material for its own development. A child may delete these after scaffolding:
+Every child gets a clean start ([ADR-0021](./adr/0021-clean-start-for-child-projects.md)). `--without=base` deletes what only serves the base:
 
-- `docs/prd.md`, `docs/plan.md` and `docs/milestones/`: the base's own requirements and plan. Remove their links from `AGENTS.md` too, or `pnpm docs:check` fails.
-- `scripts/live-check/`: it assumes both engines and the auth markers. A child uses `pnpm docker:smoke` instead.
-- The `modules:matrix` script and its CI jobs: a child with one fixed selection has no combos to prove.
+- `docs/prd.md`, `docs/plan.md`, `docs/milestones/`, `docs/releases/` and this file;
+- the base's ADRs, and the citations of them in docs and comments;
+- the base's CHANGELOG entries, the module matrix (script and CI jobs) and `scripts/live-check/`;
+- every `base` region in the shared docs.
 
-A child keeps:
+`/scaffold` deletes itself as its last step.
 
-- `CHANGELOG.md` up to the version it forked. Those entries are the reference for later pulls.
-- All ADRs. The scaffold ADR records which base ADRs no longer apply.
+A child keeps the ADR template and index (its scaffold ADR is the first entry), the CHANGELOG header, the `/adr` skill and `package.json#boilerplate.version`. When it needs the history or this guide, it reads them in the [base repository](https://github.com/andres97n/multirepo-final).
 
 ## Updating a child from the base
 
@@ -67,7 +67,8 @@ git cherry-pick -x 966f83c                    # one commit, recorded with its ba
 ```
 
 - A conflict on a file the child pruned (for example `apps/api/src/modules/auth/**` in a child without auth) means the change is not needed there: `git rm` the file and continue.
-- Changes inside `@module:<name>` regions apply only if the child kept that module.
+- Changes inside `@module:<name>` regions apply only if the child kept that module. The child has no marker lines, so expect conflicts there: take the content without the markers.
+- Skip the ADR, CHANGELOG and milestone files of the commit: the child does not have them. If the change needs a decision record, write one with the child's own number.
 - For a large change, apply only some paths: `git diff v0.13.2 v0.13.3 -- scripts/perf | git apply -3`.
 - After the batch: run the gates, set `boilerplate.version` to the release you reached, and add an entry to the child's CHANGELOG.
 
@@ -88,20 +89,20 @@ The fix starts in the base and reaches children from there. It is a base matter 
 ### In the child
 
 1. **Stop.** Explain the problem to the user and wait. Don't edit base code on your own.
-2. **Open an ADR** with the `/adr` skill: `docs/adr/NNNN-base-<title>.md`, `Status: Proposed`, listed in the ADR index. Record the base version (`boilerplate.version`), the affected files, how to reproduce it and the proposed fix. This is the report that goes to the base.
-3. **Temporary patch, only if it blocks work and the user approves.** Keep it minimal, in its own commit, and note it in the child's CHANGELOG.
+2. **Open an issue in the base**, always ([ADR-0022](./adr/0022-report-base-bugs-as-issues.md)): [new issue](https://github.com/andres97n/multirepo-final/issues/new). Give the base version (`boilerplate.version`), the module selection, the affected files, how to reproduce it and the proposed fix. The issue is public: leave out the child's name, code, data and URLs, show the user the draft, and open it once they approve.
+3. **Temporary patch, only if it blocks work and the user approves.** Keep it minimal, in its own commit, and note it in the child's CHANGELOG with the issue number.
 
-**Security vulnerability.** Also add an entry to `.security/exceptions.json` so it is reviewed later (see [SECURITY.md](../SECURITY.md#exceptions)); CI fails once it expires. Send the details and reproduction only through the base's [private report](../SECURITY.md#reporting-a-vulnerability). The ADR and the exception name the affected area and nothing that helps exploit it, in case the repository is public.
+**Security vulnerability.** Don't open an issue. Send the details and reproduction only through the base's [private report](../SECURITY.md#reporting-a-vulnerability), and add an entry to the child's `.security/exceptions.json` so it is reviewed later (see [SECURITY.md](../SECURITY.md#exceptions)); CI fails once it expires. The exception names the affected area and nothing that helps exploit it, in case the repository is public.
 
 ### In the base
 
 1. Branch from `develop` for the incident: `fix/<incident>` or `feature/<improvement>`.
-2. Make the change with its ADR and docs, keep the gates green and add the CHANGELOG entry.
+2. Make the change with its docs (and an ADR if it is a decision), keep the gates green and add the CHANGELOG entry. Link the issue.
 3. Open a PR, merge it into `develop` and make sure `develop` is pushed. Commit and push only when the user asks (AGENTS.md rule 11).
 
 ### Back in the child
 
-Once the base releases it, bring it across with [Option A](#option-a-selective-merge-default). Revert the temporary patch first, remove the exception if there is one, and set the ADR to `Accepted`.
+Once the base releases it, bring it across with [Option A](#option-a-selective-merge-default). Revert the temporary patch first and remove the exception if there is one.
 
 ## CI and dependency policy in a child
 
@@ -109,7 +110,7 @@ A child keeps two thin files. All shared policy lives in [`andres97n/platform-co
 
 ### `.github/workflows/ci.yml`
 
-Keep the base's file. It calls the reusable workflows pinned by commit SHA, with the release as a comment:
+Keep the base's file; `apply` already removed the matrix jobs. It calls the reusable workflows pinned by commit SHA, with the release as a comment:
 
 ```yaml
 quality:
@@ -119,10 +120,9 @@ quality:
 What the child owns:
 
 - The `commands` list of each job (add or remove gates).
-- The combos in the matrix jobs. After `/scaffold` removes a module or engine, keep only the combos that still exist. A child that has one fixed selection can delete the matrix jobs and the `changes` job.
 - `image-budgets-mb` (from `perf-budgets.json`, M14).
 
-Keep the scripts the workflows call: `scripts/ci-prepare.mjs`, `scripts/ci-changes.mjs`, `scripts/audit-gate.mjs` and `scripts/combos.mjs`.
+Keep the scripts the workflows call: `scripts/ci-prepare.mjs`, `scripts/audit-gate.mjs` and `scripts/combos.mjs`.
 
 ### `renovate.json`
 

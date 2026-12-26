@@ -1,6 +1,6 @@
 /**
- * Record lifecycle state stored by every adapter (`record_status` on Postgres,
- * `recordStatus` on Mongo) and stripped from entities by the mappers, exactly
+ * Record lifecycle state stored by every adapter (under its own column or field
+ * name) and stripped from entities by the mappers, exactly
  * like the timestamps. It is not an HTTP shape, so it lives here and not in
  * `@repo/contracts`; writes through the port cannot set it (both engines keep
  * the key in `RESERVED_WRITE_KEYS`).

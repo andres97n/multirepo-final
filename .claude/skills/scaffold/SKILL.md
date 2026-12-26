@@ -19,8 +19,9 @@ or to customize the module selection (DB engine, optional modules).
    wants `.git` deleted; then delete it and run `git init`. Do not commit
    anything here; commit only when the user asks.
 
-1. **Read context.** Load `modules.json` and `AGENTS.md`. Understand which
-   modules are available and which are default.
+1. **Read context.** Load `modules.json`, `AGENTS.md` and `docs/FORKING.md`
+   (step 4 deletes that one). Understand which modules are available and which
+   are default. `base` is not a choice: a child never keeps it.
 
 2. **Interview the user** (ask all questions before acting):
    - **DB engine:** `mongo` (default) or `postgres`?
@@ -34,13 +35,12 @@ or to customize the module selection (DB engine, optional modules).
      and `SESSION_SECRET` are generated for them (step 5).
    - **Seed admin** (skip if `auth` was removed): the admin email. The password is
      never asked in chat; the api `seed:admin` script prompts for it later.
-   - **CI and hosting:** does the child need the module matrix jobs, and where
-     will it be hosted? (step 8).
+   - **Hosting:** where will it be hosted? (recorded in the ADR).
 
 3. **Run `apply` (dry-run first):**
 
    ```bash
-   node scripts/modules.mjs apply --db=<engine> [--without=<module,...>] --dry-run
+   node scripts/modules.mjs apply --db=<engine> --without=base[,<module>...] --dry-run
    ```
 
    Show the summary to the user. Ask for confirmation before the real run.
@@ -48,11 +48,15 @@ or to customize the module selection (DB engine, optional modules).
 4. **Run `apply` for real:**
 
    ```bash
-   node scripts/modules.mjs apply --db=<engine> [--without=<module,...>]
+   node scripts/modules.mjs apply --db=<engine> --without=base[,<module>...]
    ```
 
    Then run `pnpm modules:check`; it must pass. `apply` prints `FORMAT PENDING`
    because Prettier is not installed yet; step 6 formats the files.
+
+   This is the clean start: it also deletes the base's plan, ADRs, release notes,
+   `docs/FORKING.md`, live checks and module matrix, empties the CHANGELOG and
+   strips the docs of everything about the base and the pruned modules.
 
 5. **Generate `.env` files** (`apps/api/.env`, `apps/web/.env.local`):
    - First verify both are ignored: `git check-ignore apps/api/.env apps/web/.env.local`
@@ -79,8 +83,7 @@ or to customize the module selection (DB engine, optional modules).
    pnpm test:e2e:web     # Playwright on the production build (Docker for Postgres)
    ```
 
-   On Postgres, also run the api workspace's `db:generate` script (filtered
-   `pnpm`, see [README](../../../README.md#choosing-modules)). It rebuilds the
+   On Postgres, also run `pnpm --filter api db:generate`. It rebuilds the
    migration journal for the selection and writes an unformatted
    `migrations/meta/_journal.json`, so run `pnpm format` again after it, before
    the gates.
@@ -94,48 +97,42 @@ or to customize the module selection (DB engine, optional modules).
      (`default` and `template`), and the about page copy in
      `apps/web/src/app/(public)/about/page.tsx`;
    - the `title` in `.gitleaks.toml`;
+   - the JWT claims, when `auth` is kept: `multirepo-api` → `<app>-api` and
+     `multirepo-web` → `<app>-web` in every file, tests and docs included
+     (`JWT_ISSUER` / `JWT_AUDIENCE`), so tokens of two children are not
+     interchangeable. Find them with
+     `git grep --no-index --exclude-standard -nI -e multirepo-api -e multirepo-web`,
+     and set the same values in `apps/api/.env` if it lists them;
    - `compose.yaml` top-level `name:` (`app-stack` → `<app>-stack`), so two child
      projects on one machine do not share containers or volumes.
 
-8. **Trim CI, Renovate and repo settings** (see
-   [CI and dependency policy in a child](../../../docs/FORKING.md#ci-and-dependency-policy-in-a-child)):
-   - In `.github/workflows/ci.yml`, delete the `matrix-*` and `changes` jobs if the
-     child has one fixed selection; otherwise keep only the combos that still exist.
-     Keep the scripts the workflows call. Rewrite the header comment: it says every
-     run uses the default selection (mongo + auth); state the child's selection instead.
-   - `renovate.json`: keep the preset `extends`; put project exceptions in `packageRules`.
+   Leave the base's URL and the `multirepo-final` in rule 12 of `AGENTS.md` as
+   they are: they name the base. Then run the api and scripts tests again.
+
+8. **Trim Renovate and set up the repo** (see
+   [CI and dependency policy in a child](https://github.com/andres97n/multirepo-final/blob/main/docs/FORKING.md#ci-and-dependency-policy-in-a-child)):
+   - `renovate.json` has no comments, so `apply` cannot prune it: delete the
+     `packageRules` of the engine that was removed (`mongo`, or `postgres` and
+     `@electric-sql/pglite`). Keep the preset `extends`.
    - Remind the user to install the Renovate app, enable the Dependency graph and
      set branch protection (`ci-ok`). These are GitHub settings; the skill cannot set them.
 
-9. **Update docs:**
-   - `AGENTS.md`: adjust the "Modules" section to reflect the selected modules.
-     Rewrite the "Purpose" and "Workflow" sections for the child: they describe the base.
-     Keep rule 12 ("Base first") as written, `multirepo-final` included.
-   - Delete the base's own material, as [FORKING.md](../../../docs/FORKING.md#what-a-child-keeps-or-deletes)
-     lists: `docs/prd.md`, `docs/plan.md`, `docs/milestones/` and `scripts/live-check/`
-     (the `modules:matrix` script and its CI jobs too, step 8). Then remove every link
-     to them from `AGENTS.md`, `README.md` and `docs/` so `pnpm docs:check` passes.
-     ADRs and `CHANGELOG.md` stay as written.
-   - Remove references to pruned modules in `apps/*/AGENTS.md` (including their
-     rows in the `## Environment` tables), `README.md` and `docs/`. Use these
-     checks and delete or reword each hit. After step 0's `git init` the index is
-     empty, so plain `git grep` finds nothing: scan the work tree with
-     `--no-index --exclude-standard`:
-     - postgres pick: `git grep --no-index --exclude-standard -nIi -e mongo -e mongoose -- '*.md'`
-     - auth removed: `git grep --no-index --exclude-standard -nIi -e auth -e session -e seed -- '*.md'`
-     - both: `git grep --no-index --exclude-standard -nIi -e 'db:' -e 'dev:db' -- '*.md'` (check the scripts still exist)
-   - Leave history as written: `docs/adr/` and `CHANGELOG.md`.
-   - Finish with `pnpm docs:check`, which must pass. It flags links, anchors and
-     env rows that no longer match.
+9. **Describe the project.** Replace the first paragraph of "Purpose" in
+   `AGENTS.md` and the intro of `README.md` with what this project is. The rest of
+   the docs already match the selection. If a doc still mentions the base or a
+   pruned module, that is a base bug: follow rule 12 of `AGENTS.md`.
 
 10. **Write an ADR** (using the `adr` skill):
-    - File: `docs/adr/NNNN-scaffold-<app-name>.md`
+    - File: `docs/adr/0001-scaffold-<app-name>.md`, listed in `docs/adr/README.md`.
     - Record: the module selection, the dependency versions (from `pnpm-lock.yaml`
-      or `package.json`), the base ADRs that no longer apply (for example ADR-0006
-      when `auth` is removed), and any decisions made during the interview.
+      or `package.json`), the base version (`package.json#boilerplate.version`), and any decisions made during the interview.
     - **Never** include secret values in the ADR.
 
-11. **Report** to the user:
+11. **Clean up.** Add the first entry to `CHANGELOG.md` (scaffolded from the base
+    version), delete `.claude/skills/scaffold/`, then run `pnpm format`,
+    `pnpm modules:check` and `pnpm docs:check`; all must pass.
+
+12. **Report** to the user:
     - Selected modules
     - Ports and origins
     - Gate results (pass/fail)

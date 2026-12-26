@@ -2,13 +2,13 @@ import { z } from 'zod';
 
 /**
  * Environment fragment for the optional `auth` module. It is merged into
- * `envSchema` only inside the `@module:auth` regions, so pruning the module
+ * `envSchema` only inside the auth module's marked regions, so pruning the module
  * removes every variable below together with its defaults.
  */
 export const authEnvFragment = z.object({
   // No dev default: a default would make `requiredInProduction` untestable
   // (composeEnvSchema only flags undefined values), so the secret stays
-  // optional outside production and required inside it, like `MONGO_URI`.
+  // optional outside production and required inside it, like the database URL.
   JWT_ACCESS_SECRET: z.string().min(32).optional().meta({ requiredInProduction: true }),
   JWT_ISSUER: z.string().min(1).default('multirepo-api'),
   JWT_AUDIENCE: z.string().min(1).default('multirepo-web'),
@@ -35,6 +35,6 @@ export const authEnvFragment = z.object({
 
 /**
  * The slice of `AppConfig` the auth module reads, declared here because the
- * fragment is only part of `AppConfig` while `@module:auth` is active.
+ * fragment is only part of `AppConfig` while the auth module is selected.
  */
 export type AuthConfig = z.infer<typeof authEnvFragment>;

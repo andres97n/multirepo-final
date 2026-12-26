@@ -3,7 +3,7 @@
 /**
  * scripts/ci-prepare.mjs — the `prepare-command` for the platform-config reusable workflows.
  *
- *   node scripts/ci-prepare.mjs                 default selection (mongo+auth): frozen install
+ *   node scripts/ci-prepare.mjs                 the selection in the tree: frozen install
  *   node scripts/ci-prepare.mjs postgres+auth   apply that combo first, then re-resolve the lockfile
  *
  * Both write apps/api/.env and apps/web/.env.local from the .env.example files with random

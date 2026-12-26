@@ -18,7 +18,7 @@
  *   CSP-compatible allowance is `'unsafe-inline'`, so the static policy is
  *   `script-src 'self' 'unsafe-inline'`. Trade-off: a static route's inline
  *   scripts could be injected by an HTML-level XSS; the strict nonce policy
- *   applies on every dynamic route. Recorded in the result file and ADR-0008.
+ *   applies on every dynamic route. Recorded in the result file (see ADR-0008).
  */
 
 export interface CspOptions {

@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import process from 'node:process';
 
-import { validateWithout } from './modules.mjs';
+import { stripAdrCitations, validateWithout } from './modules.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -646,5 +646,117 @@ describe('modules.mjs perf-budgets pruning', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('modules.mjs Markdown regions', () => {
+  /** Adds `doc.md` to the markers of the given modules in the temp manifest. */
+  function listDocMarkers(root, names) {
+    const manifestPath = join(root, 'modules.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    for (const mod of manifest.modules) {
+      if (names.includes(mod.name)) mod.markers.push('doc.md');
+    }
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+  }
+
+  it('keeps a kept module region as live text and removes a removed one', () => {
+    const root = makeTempFixture();
+    try {
+      writeFileSync(
+        join(root, 'doc.md'),
+        [
+          '# Doc',
+          '',
+          '<!-- @module:db-mongo -->',
+          'Keep me.',
+          '<!-- @end-module:db-mongo -->',
+          '',
+          '<!-- @module:auth -->',
+          'Drop me.',
+          '<!-- @end-module:auth -->',
+          '',
+        ].join('\n'),
+      );
+      listDocMarkers(root, ['db-mongo', 'auth']);
+      const { code, stderr } = run(root, ['apply', '--db=mongo', '--without=auth']);
+      assert.equal(code, 0, stderr);
+      assert.equal(readFileSync(join(root, 'doc.md'), 'utf8'), '# Doc\n\nKeep me.\n\n');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a region of blank lines for the selected non-default engine', () => {
+    const root = makeTempFixture();
+    try {
+      writeFileSync(
+        join(root, 'doc.md'),
+        'A\n<!-- @module:db-postgres -->\n\n<!-- @end-module:db-postgres -->\nB\n',
+      );
+      listDocMarkers(root, ['db-postgres']);
+      const { code, stderr } = run(root, ['apply', '--db=postgres', '--without=auth']);
+      assert.equal(code, 0, stderr);
+      assert.equal(readFileSync(join(root, 'doc.md'), 'utf8'), 'A\n\nB\n');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('check fails on a Markdown marker in a file not listed in markers[]', () => {
+    const root = makeTempFixture();
+    try {
+      writeFileSync(
+        join(root, 'notes.md'),
+        '<!-- @module:auth -->\nx\n<!-- @end-module:auth -->\n',
+      );
+      const { stderr, code } = run(root, ['check']);
+      assert.equal(code, 1);
+      assert.match(stderr, /notes\.md:1: marker for auth in a file not listed/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('modules.mjs stripAdrCitations', () => {
+  it('removes a whole parenthetical with its leading space', () => {
+    assert.equal(stripAdrCitations('Use Postgres (ADR-0005) for data.'), 'Use Postgres for data.');
+    assert.equal(stripAdrCitations('Rotation (see ADR-0012).'), 'Rotation.');
+    assert.equal(stripAdrCitations('Rules ([ADR-0008](x), [ADR-0010](y)) apply.'), 'Rules apply.');
+  });
+
+  it('keeps the closing parenthesis when the citation is only the tail', () => {
+    assert.equal(
+      stripAdrCitations('Distroless (drops the CVEs; ADR-0014).'),
+      'Distroless (drops the CVEs).',
+    );
+    assert.equal(stripAdrCitations('Strategy (per route, see ADR-0006).'), 'Strategy (per route).');
+    assert.equal(stripAdrCitations('Refresh (grace, [ADR-0017](x))'), 'Refresh (grace)');
+    assert.equal(
+      stripAdrCitations('Sessions (rotation, ADR-0006, see ADR-0009).'),
+      'Sessions (rotation).',
+    );
+  });
+
+  it('removes a sentence that starts with See', () => {
+    assert.equal(
+      stripAdrCitations('Rotation is strict. See ADR-0006. Next.'),
+      'Rotation is strict. Next.',
+    );
+    assert.equal(
+      stripAdrCitations('Rotation is strict. See [ADR-0012](x).'),
+      'Rotation is strict.',
+    );
+  });
+
+  it('never spans a newline', () => {
+    const text = 'Use X (\nADR-0012)\nand a. See\nADR-0013.';
+    assert.equal(stripAdrCitations(text), text);
+  });
+
+  it('returns text without citations unchanged', () => {
+    const text = 'Plain text (see docs) and ADR text without a number.\n';
+    assert.equal(stripAdrCitations(text), text);
   });
 });

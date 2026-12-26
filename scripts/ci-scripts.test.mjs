@@ -49,6 +49,18 @@ describe('ci-changes touchesModules', () => {
   });
 });
 
+describe('ci-changes ignores Markdown', () => {
+  it('a .md listed in markers does not trigger the matrix', () => {
+    const manifest = {
+      modules: [{ paths: ['docs/milestones'], markers: ['AGENTS.md', 'README.md'] }],
+    };
+    assert.equal(
+      touchesModules(['AGENTS.md', 'README.md', 'docs/milestones/M01.md'], manifest),
+      false,
+    );
+  });
+});
+
 describe('ci-prepare planSteps', () => {
   it('default selection only does a frozen install', () => {
     assert.deepEqual(planSteps(undefined), [['pnpm', 'install', '--frozen-lockfile']]);
