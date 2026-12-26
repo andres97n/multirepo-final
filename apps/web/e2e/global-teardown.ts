@@ -6,8 +6,8 @@
 // @end-module:db-postgres
 
 /**
- * Removes the Postgres E2E container; a no-op on the other engines (the call
- * sits in the db-postgres region, which `apply --db=postgres` uncomments;
+ * Removes the E2E database container; a no-op on the other engines (the call
+ * sits in its engine's marked region, which `apply` uncomments for that engine;
  * see apps/api/scripts/e2e-server.mjs).
  */
 export default function globalTeardown(): void {

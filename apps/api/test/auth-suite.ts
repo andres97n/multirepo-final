@@ -18,10 +18,9 @@ import { UsersController } from '../src/modules/auth/users.controller';
 import { asErrorEnvelope, withEnv } from './helpers';
 
 /**
- * The auth e2e suite, shared verbatim by the two engines (AC-M06.16):
- * `auth.e2e-spec.ts` runs it on the wired Mongo adapter and
- * `auth-postgres.e2e-spec.ts` runs it with the Postgres adapters bound to
- * PGlite through `overrideProvider` — identical HTTP assertions, ports only,
+ * The auth e2e suite, shared verbatim by every engine (AC-M06.16): the engine's
+ * `*.e2e-spec.ts` runs it on the wired adapter, and the in-process spec binds
+ * its adapters through `overrideProvider` — identical HTTP assertions, ports only,
  * zero driver imports (eslint-enforced), no marker changes. Time is
  * controlled through the injected `AUTH_CLOCK`, never fake timers, so
  * supertest sockets stay untouched.

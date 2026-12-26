@@ -8,7 +8,8 @@
  * Prints `modules=true|false` and appends it to $GITHUB_OUTPUT when set. True when the diff
  * base...HEAD touches the module system: the manifest, the scripts that apply it, any module
  * path or marked file in modules.json, or dependencies (package.json / lockfile). A missing or
- * all-zero base (new branch, first push) is treated as true.
+ * all-zero base (new branch, first push) is treated as true. Markdown files never count: they can
+ * sit in markers[] (their regions are prose), but cannot change a matrix result.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -44,7 +45,9 @@ export function watchedPrefixes(manifest) {
 export function touchesModules(files, manifest) {
   const prefixes = watchedPrefixes(manifest);
   return files.some(
-    (f) => f.endsWith('package.json') || prefixes.some((p) => f === p || f.startsWith(`${p}/`)),
+    (f) =>
+      !f.endsWith('.md') &&
+      (f.endsWith('package.json') || prefixes.some((p) => f === p || f.startsWith(`${p}/`))),
   );
 }
 

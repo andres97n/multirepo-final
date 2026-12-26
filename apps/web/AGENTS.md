@@ -1,7 +1,6 @@
 # apps/web
 
-Next.js 16 (App Router, RSC) web app, the BFF for the optional `auth` module
-(see "Auth (BFF)"). It has validated server-only env, a typed server API client built on `@repo/contracts`, uniform error
+Next.js 16 (App Router, RSC) web app and BFF. It has validated server-only env, a typed server API client built on `@repo/contracts`, uniform error
 handling, a health route, security headers and a tested CSP strategy that keeps
 static routes static.
 
@@ -47,7 +46,7 @@ Rules:
   `unsafe-eval` in production (development only).
 - Static routes stay static (○). They get the nonce-less policy with the
   documented `script-src 'self' 'unsafe-inline'` fallback (Next emits inline
-  scripts on prerendered pages; see `src/lib/csp.ts` and ADR-0008).
+  scripts on prerendered pages; see `src/lib/csp.ts`; ADR-0008).
 - Unknown URLs render `app/global-not-found.tsx` per request (ƒ), so they get
   the nonce (ADR-0010). Do not replace it with a catch-all route (`typedRoutes` would
   accept any href) or make `not-found.tsx` dynamic (every page turns ƒ).
@@ -60,10 +59,12 @@ Rules:
   nonce and it silently becomes dynamic. Confirm with the `next build` route
   table (○). A dynamic page gets the nonce automatically.
 
+<!-- @module:auth -->
+
 ## Auth (BFF)
 
-`@module:auth`, see ADR-0009. Tokens exist only inside the encrypted session
-cookie; they never reach a response body or the RSC payload.
+Tokens exist only inside the encrypted session
+cookie; they never reach a response body or the RSC payload (ADR-0009).
 
 | Concern                             | Where                                         |
 | ----------------------------------- | --------------------------------------------- |
@@ -95,6 +96,8 @@ Env: the `auth` rows of [Environment](#environment).
 3. Validate the body with a `@repo/contracts` schema before calling the api.
 4. Server Actions do not use `withCsrf`: Next checks their origin.
 
+<!-- @end-module:auth -->
+
 ## Env rule
 
 Env is validated with Zod at boot and at `next build` (invalid variables fail
@@ -109,17 +112,24 @@ Schema: `src/lib/env.schema.ts`. Local values go in `.env.local`; compose uses
 `docker/web.env`. Production rejects weak or example secrets with the api's rule:
 under 32 bytes, `example`/`changeme`/`placeholder`, or fewer than 8 distinct chars.
 
+| Var              | Default     | Module | Purpose                                 |
+| ---------------- | ----------- | ------ | --------------------------------------- |
+| `NODE_ENV`       | set by Next | core   | `development`, `test` or `production`   |
+| `API_URL`        | required    | core   | api base URL, without `/api/v1`         |
+| `API_TIMEOUT_MS` | `5000`      | core   | server-side api fetch timeout           |
+| `CSP_REPORT_URI` | unset       | core   | CSP `report-uri` / `report-to` endpoint |
+
+<!-- @module:auth -->
+
 | Var                            | Default               | Module | Purpose                                                       |
 | ------------------------------ | --------------------- | ------ | ------------------------------------------------------------- |
-| `NODE_ENV`                     | set by Next           | core   | `development`, `test` or `production`                         |
-| `API_URL`                      | required              | core   | api base URL, without `/api/v1`                               |
-| `API_TIMEOUT_MS`               | `5000`                | core   | server-side api fetch timeout                                 |
-| `CSP_REPORT_URI`               | unset                 | core   | CSP `report-uri` / `report-to` endpoint                       |
 | `APP_ORIGIN`                   | required              | auth   | public origin; CSRF checks and `serverActions.allowedOrigins` |
 | `SESSION_SECRET`               | required (also build) | auth   | session cookie key (>= 32 bytes; `openssl rand -base64 48`)   |
 | `SESSION_SECRET_PREVIOUS`      | unset                 | auth   | old key, decrypt-only, while rotating                         |
 | `SESSION_MAX_AGE_SECONDS`      | `604800`              | auth   | cookie lifetime (refresh idle TTL)                            |
 | `SESSION_REFRESH_SKEW_SECONDS` | `60`                  | auth   | refresh the access token when it expires within this window   |
+
+<!-- @end-module:auth -->
 
 ## Server-first fetching
 
@@ -168,34 +178,63 @@ pnpm test:e2e:web:ui             # root: same, in Playwright UI mode for local d
 
 1. `pruner` — `turbo prune web --docker`.
 2. `deps` — `pnpm fetch` + `pnpm install --offline --frozen-lockfile` (store cache mount).
-3. `build` — `turbo run build --filter=web` with build-only env: `APP_ORIGIN` (build arg, baked into `serverActions.allowedOrigins`), `API_URL=http://api:3001` and a placeholder `SESSION_SECRET` that never reaches the runtime stage.
-4. `runtime` — `gcr.io/distroless/nodejs24-debian13:nonroot` by digest (ADR-0014), with Debian's unused `libssl3t64` deleted (ADR-0016; node bundles its own OpenSSL), `.next/standalone` + `.next/static`, `HOSTNAME=0.0.0.0`, `USER 65532`, `HEALTHCHECK` via `/nodejs/bin/node` on `/api/health`, `CMD ["apps/web/server.js"]`.
+3. `build` — `turbo run build --filter=web` with build-only env (placeholders that never reach the runtime stage).
+4. `runtime` — `gcr.io/distroless/nodejs24-debian13:nonroot` by digest (ADR-0014), with Debian's unused `libssl3t64` deleted (node bundles its own OpenSSL; ADR-0016), `.next/standalone` + `.next/static`, `HOSTNAME=0.0.0.0`, `USER 65532`, `HEALTHCHECK` via `/nodejs/bin/node` on `/api/health`, `CMD ["apps/web/server.js"]`.
+
+<!-- @module:auth -->
+
+With auth, the build also takes `APP_ORIGIN` (build arg, baked into `serverActions.allowedOrigins`) and a placeholder `SESSION_SECRET`.
+
+<!-- @end-module:auth -->
 
 There is no `public/` folder; add a `COPY` for it in the runtime stage when one appears.
 
 ## Writing E2E tests
 
-- Specs live in `e2e/auth/` (auth project only), `e2e/no-auth/` (no-auth project only) and `e2e/shared/` (both). `playwright.config.ts` picks exactly one project by whether `src/app/(auth)` exists, so a spec in the wrong folder never runs in the wrong project.
-- `auth/` is removed when the auth module is pruned. `shared/` and `fixtures.ts` must never import from `auth/`.
+- Specs live in `e2e/auth/` (with the auth module), `e2e/no-auth/` (without it) and `e2e/shared/` (always). `playwright.config.ts` picks exactly one project by whether `src/app/(auth)` exists, so a spec in the wrong folder never runs in the wrong project.
 - Import `test` and `expect` from `../fixtures` (not from `@playwright/test`). The auto `violations` fixture fails any test that causes a CSP violation or an uncaught page error.
-- Each test creates its own user with `createUser()` from `e2e/auth/users.ts` (runs the built `seed:admin`). Never share users between tests; tests must not depend on order.
-- Use `login(page, email, password)` and `GENERIC_ERROR` from `auth/users.ts` for the login form.
 - Web-first assertions only (`expect(locator).toBeVisible()`, `toHaveURL`). No `waitForTimeout`, `test.only` or `test.skip` (ESLint blocks the last two).
-- Env (ports, secrets, lockout threshold) lives in `e2e/env.ts`. The api and web servers are started by Playwright's `webServer`; never start them by hand.
+- Env (ports, secrets) lives in `e2e/env.ts`. The api and web servers are started by Playwright's `webServer`; never start them by hand.
 - Debug a failing test with `pnpm test:e2e:web:ui`. Failures keep a trace, screenshot and video in `apps/web/test-results/` (gitignored); open a trace with `pnpm exec playwright show-trace <trace.zip>`.
 - Firefox and WebKit are optional and not configured; the matrix is Chromium only (M10 scope).
 - The root scripts install Chromium if it is missing (a no-op once cached).
-- The api side is `apps/api/scripts/e2e-server.mjs`. It reads the engine from `apps/api/src/app.module.ts`: MongoDB runs in memory; Postgres runs in Docker (private compose project `e2e`, port 5434, migrated with `db:migrate`), so Docker must be running. `e2e/global-teardown.ts` removes the container.
+- The api side is `apps/api/scripts/e2e-server.mjs`. It starts the engine wired in `apps/api/src/app.module.ts`.
 - The web side is `scripts/e2e-web-server.mjs`: after `pnpm build` it copies `.next/static` (and `public/`) into `.next/standalone` and runs the standalone `server.js`, the same server the image ships. `next start` does not support `output: 'standalone'`. The server binds to `HOSTNAME`, which CI runners set to the machine name, so `webEnv` pins it to `localhost`.
+
+<!-- @module:db-mongo -->
+
+MongoDB runs in memory for these tests.
+
+<!-- @end-module:db-mongo -->
+
+<!-- @module:db-postgres -->
+
+Postgres runs in Docker for these tests (private compose project `e2e`, port 5434, migrated with `db:migrate`), so Docker must be running. `e2e/global-teardown.ts` removes the container.
+
+<!-- @end-module:db-postgres -->
+
+<!-- @module:auth -->
+
+With auth:
+
+- Each test creates its own user with `createUser()` from `e2e/auth/users.ts` (runs the built `seed:admin`). Never share users between tests; tests must not depend on order.
+- Use `login(page, email, password)` and `GENERIC_ERROR` from `auth/users.ts` for the login form.
 - Submit buttons that depend on client code should stay disabled until hydration (see `login-form.tsx`); tests then wait with `toBeEnabled()`, never `networkidle`.
+- `shared/` and `fixtures.ts` must never import from `auth/`.
+
+<!-- @end-module:auth -->
 
 ## Gates (web-specific)
 
 - Coverage ≥ 80% (lines/statements/functions/branches) on `src/lib/**`.
 - Build output: static pages stay ○, `/` is ƒ by design.
 
+<!-- @module:base -->
+
 ## Decisions
 
 - CSP strategy for static vs dynamic routes: `docs/adr/0008-csp-static-vs-dynamic-routes.md`
   (written after M08; `src/lib/csp.ts` and `src/proxy.ts` carry the short
   version).
+
+<!-- @end-module:base -->

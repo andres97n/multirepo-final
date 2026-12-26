@@ -17,7 +17,7 @@ const isProd = process.env.NODE_ENV === 'production';
  *
  * `unsafe-eval` only under `next dev` (never in production builds). The nonce-less
  * `script-src 'self' 'unsafe-inline'` fallback is documented in
- * `src/lib/csp.ts` and in ADR-0008 (docs/adr/0008-csp-static-vs-dynamic-routes.md).
+ * `src/lib/csp.ts` (see ADR-0008).
  */
 const staticCsp = buildCsp({
   isDev: process.env.NODE_ENV === 'development',
