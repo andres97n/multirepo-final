@@ -6,7 +6,7 @@
  * Commands:
  *   check                              Validate modules.json + markers.
  *   apply --db=<mongo|postgres>        Prune unselected modules (dry-run with --dry-run).
- *         [--without=<a,b>]
+ *         [--without=<a,b>]            Removing `base` also strips the citations of base ADRs.
  *   list                               Show modules with their status.
  *
  * Node stdlib only (no npm deps). Designed for M11 of multirepo-final.
@@ -51,9 +51,13 @@ function loadSchema() {
 // ─── Marker helpers ──────────────────────────────────────────────────────────
 
 /**
- * Returns the comment prefix for a file. TS/JS/JSONC → `//`, YAML/env → `#`.
+ * Returns the comment prefix for a file. TS/JS/JSONC → `//`, YAML/env → `#`,
+ * Markdown → `<!--` (the HTML comment form, whole line).
  */
 function commentPrefix(filePath) {
+  if (/\.md$/.test(filePath)) {
+    return '<!--';
+  }
   if (
     /\.(yaml|yml)$/.test(filePath) ||
     /\.env(\..*)?$/.test(filePath) ||
@@ -113,12 +117,13 @@ const SCAN_SKIP_DIRS = new Set([
   '.turbo',
   'coverage',
   '__fixtures__',
-  'docs',
 ]);
-const SCAN_FILE_RE = /\.(ts|tsx|mts|cts|js|mjs|cjs|json|ya?ml)$|\.env\.example$|^Dockerfile$/;
+const SCAN_FILE_RE = /\.(ts|tsx|mts|cts|js|mjs|cjs|json|ya?ml|md)$|\.env\.example$|^Dockerfile$/;
+/** Text files that may cite a base ADR (`stripAdrCitations`): the marker types plus styles and shell. */
+const CITATION_FILE_RE = /\.(css|toml|sh)$/;
 
-/** Every real marker line (a whole-line `// @module:x` / `# @module:x` comment) under `root`. */
-function findMarkerLines(root) {
+/** Every file under `root` (skipping SCAN_SKIP_DIRS) whose name passes `accept`. Paths are absolute. */
+function listFiles(root, accept) {
   const found = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -126,18 +131,25 @@ function findMarkerLines(root) {
         if (!SCAN_SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name));
         continue;
       }
-      if (!SCAN_FILE_RE.test(entry.name)) continue;
-      const abs = join(dir, entry.name);
-      const file = relative(root, abs).replaceAll('\\', '/');
-      readFileSync(abs, 'utf8')
-        .split(/\r?\n/)
-        .forEach((text, i) => {
-          const m = matchMarker(text, commentPrefix(file));
-          if (m) found.push({ file, line: i + 1, module: m.module });
-        });
+      if (accept(entry.name)) found.push(join(dir, entry.name));
     }
   };
   walk(root);
+  return found;
+}
+
+/** Every real marker line (a whole-line `// @module:x` / `# @module:x` / `<!-- @module:x -->` comment) under `root`. */
+function findMarkerLines(root) {
+  const found = [];
+  for (const abs of listFiles(root, (name) => SCAN_FILE_RE.test(name))) {
+    const file = relative(root, abs).replaceAll('\\', '/');
+    readFileSync(abs, 'utf8')
+      .split(/\r?\n/)
+      .forEach((text, i) => {
+        const m = matchMarker(text, commentPrefix(file));
+        if (m) found.push({ file, line: i + 1, module: m.module });
+      });
+  }
   return found;
 }
 
@@ -163,6 +175,7 @@ function findRequiresCycle(modules) {
 const MARKER_LINE = {
   '#': /^\s*#\s*@(end-)?module:([a-z][a-z0-9-]*)\s*$/,
   '//': /^\s*\/\/\s*@(end-)?module:([a-z][a-z0-9-]*)\s*$/,
+  '<!--': /^\s*<!--\s*@(end-)?module:([a-z][a-z0-9-]*)\s*-->\s*$/,
   jsx: /^\s*\{\/\*\s*@(end-)?module:([a-z][a-z0-9-]*)\s*\*\/\}\s*$/,
 };
 
@@ -482,8 +495,10 @@ function stripMarkers(text, filePath, removedModules, enabledModules = new Set()
  * engine into live code. TS/JS: drops one `//` level from every line. YAML/env:
  * uncomments only `KEY=value` lines so description comments stay comments.
  * A region with any live line is already enabled and is returned unchanged.
+ * Markdown (`<!--`) regions are live text: always returned unchanged.
  */
 function enableRegion(lines, prefix) {
+  if (prefix === '<!--') return lines;
   const live = lines.filter((l) => l.trim() !== '' && !l.trim().startsWith(prefix));
   if (live.length > 0) return lines;
   if (prefix === '#') return lines.map((l) => l.replace(/^(\s*)# ?([A-Z][A-Z0-9_]*=)/, '$1$2'));
@@ -504,12 +519,34 @@ function removePackageKeys(pkgJsonPath, field, keys) {
 }
 
 /**
+ * Removes the base's citations of its own ADRs from text, so a child project does not point
+ * at docs/adr files it no longer has. Three forms, each on one line (never spanning a newline):
+ *   1. a whole parenthetical: ` (ADR-0012)`, ` (see ADR-0012)`, ` ([ADR-0008](x), [ADR-0010](y))` → removed
+ *   2. the tail of a parenthetical: `; ADR-0012)`, `, see ADR-0006)` → `)`
+ *   3. a sentence: ` See ADR-0012.` / ` See [ADR-0012](x).` → removed
+ * Text without citations comes back unchanged.
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripAdrCitations(text) {
+  const CITE = String.raw`(?:\[ADR-\d{4}\]\([^)\s]*\)|ADR-\d{4})`;
+  const SEE = String.raw`(?:[Ss]ee )?`;
+  const RULES = [
+    [new RegExp(String.raw` \(${SEE}${CITE}(?:, ${CITE})*\)`, 'g'), ''],
+    [new RegExp(String.raw`(?:; |, )${SEE}${CITE}(?:, ${SEE}${CITE})*\)`, 'g'), ')'],
+    [new RegExp(String.raw` [Ss]ee ${CITE}\.`, 'g'), ''],
+  ];
+  return RULES.reduce((out, [re, to]) => out.replace(re, to), text);
+}
+
+/**
  * Resolves a workspace name to its package.json path.
  * Searches the repo tree for a matching `name` field in package.json.
  */
 function workspacePackageJson(workspaceName) {
   // Walk common locations first
   const candidates = [
+    join(REPO_ROOT, 'package.json'),
     join(REPO_ROOT, 'apps', 'api', 'package.json'),
     join(REPO_ROOT, 'apps', 'web', 'package.json'),
     join(REPO_ROOT, 'packages', 'contracts', 'package.json'),
@@ -650,6 +687,29 @@ function cmdApply(argv) {
         writeFileSync(abs, newText);
         written.add(abs);
         actions.push(`STRIPPED ${f}`);
+      }
+    }
+  }
+
+  // 2b) The `base` module is the boilerplate's own material: its ADRs are gone once it is
+  // removed, so drop the citations of them from every remaining text file (after marker
+  // stripping, so a cited line inside a removed region is already gone).
+  if (removed.has('base')) {
+    for (const abs of listFiles(
+      REPO_ROOT,
+      (name) => SCAN_FILE_RE.test(name) || CITATION_FILE_RE.test(name),
+    )) {
+      const file = relative(REPO_ROOT, abs).replaceAll('\\', '/');
+      if (file.startsWith('scripts/') || isInsideDeletedPath(abs)) continue; // dry-run: not deleted yet
+      const text = readFileSync(abs, 'utf8');
+      const newText = stripAdrCitations(text);
+      if (newText === text) continue;
+      if (args.dryRun) {
+        actions.push(`STRIP-ADR-CITATIONS ${file}`);
+      } else {
+        writeFileSync(abs, newText);
+        written.add(abs);
+        actions.push(`STRIPPED-ADR-CITATIONS ${file}`);
       }
     }
   }

@@ -2,6 +2,8 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+<!-- @module:base -->
+
 **Format.** One section per release, `## [x.y.z] - YYYY-MM-DD`, newest first. Each entry names its commit and sits under one of four category headings, which tell a child project whether to pull it (see [docs/FORKING.md](docs/FORKING.md#read-the-changelog)):
 
 - `### Security`: vulnerability fixes, critical dependency bumps, hardening. Almost always propagate.
@@ -579,3 +581,5 @@ _Released to `main` at 12:21 (tag `v0.12.0`, merge of `858ed9a`). M13 stays open
   - `@repo/config-typescript` (base, library, nest, next) and `@repo/config-eslint` (base, nest, next) presets; strict TS flags enabled.
   - Prettier, Husky pre-commit running lint-staged (eslint `--max-warnings 0`).
   - ADR template and ADR-0001 (monorepo and tooling); README and AGENTS.md stubs.
+
+<!-- @end-module:base -->

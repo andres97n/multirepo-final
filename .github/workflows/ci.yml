@@ -1,12 +1,13 @@
-# CI for multirepo-final. The jobs call the reusable workflows in andres97n/platform-config,
-# pinned by commit SHA (Renovate proposes upgrades). Project logic lives in scripts/:
-# ci-prepare.mjs (install, module combo, env files), ci-changes.mjs (does the matrix need
-# to run?) and audit-gate.mjs (audit + exception expiry). See ADR-0013.
+# CI. The jobs call the reusable workflows in andres97n/platform-config, pinned by commit SHA
+# (Renovate proposes upgrades). Project logic lives in scripts/: ci-prepare.mjs (install,
+# module combo, env files) and audit-gate.mjs (audit + exception expiry). See ADR-0013.
 #
-# Every PR and push runs the default selection (mongo + auth). All four module
-# combos — including that pair as a pruned tree — run when the change touches the
-# module system, nightly, or on manual dispatch.
-# Branch protection requires only `ci-ok`.
+# Every PR and push runs the default selection. Branch protection requires only `ci-ok`.
+# @module:base
+# In the boilerplate, ci-changes.mjs decides whether the module matrix runs: all four module
+# combos (including the pair as a pruned tree) run when the change touches the module system,
+# nightly, or on manual dispatch.
+# @end-module:base
 name: ci
 
 on:
@@ -26,6 +27,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # @module:base
   changes:
     name: module changes
     runs-on: ubuntu-24.04
@@ -47,6 +49,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/ci-changes.mjs "$BASE"
+  # @end-module:base
 
   quality:
     uses: andres97n/platform-config/.github/workflows/quality.yml@013474ba2f928b1790c175213b54494f793f3dfa # v1.0.0
@@ -112,6 +115,7 @@ jobs:
         pnpm perf:bundle
         pnpm perf:lhci
 
+  # @module:base
   matrix-quality:
     needs: changes
     if: needs.changes.outputs.modules == 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -151,16 +155,29 @@ jobs:
         pnpm test:e2e
         pnpm test:e2e:web
       timeout-minutes: 40
+  # @end-module:base
 
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, quality, e2e, security, docker, perf, matrix-quality, matrix-e2e]
+    needs:
+      # @module:base
+      - changes
+      # @end-module:base
+      - quality
+      - e2e
+      - security
+      - docker
+      - perf
+      # @module:base
+      - matrix-quality
+      - matrix-e2e
+      # @end-module:base
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Every job succeeded (only the matrix jobs may be skipped)
+      - name: Every job succeeded (a skipped module matrix job is allowed)
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |

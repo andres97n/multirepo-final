@@ -38,14 +38,21 @@ Use this skill when the user asks to create a new ADR, or to supersede an existi
 
 4. **Commit** (only if the user asks):
    ```
-   docs(adr): add ADR-NNNN — <title> (Mxx)
+   docs(adr): add ADR-NNNN — <title>
    ```
 
 ## Rules
 
 - ADRs are **immutable** once accepted. Supersede, don't rewrite.
-- Use `Status: Proposed` instead of `Accepted` for an open decision, such as a
-  [base bug report from a child](../../../docs/FORKING.md#found-a-base-bug-or-improvement-in-a-child).
+- Use `Status: Proposed` instead of `Accepted` for an open decision.
+- List every new ADR in the table of `docs/adr/README.md` (ADR, Title, Status, Date); create the table if the index has none.
+
+<!-- @module:base -->
+
+- In the base, also add the new file to the `paths` of the `base` module in `modules.json`, or child projects inherit it.
+
+<!-- @end-module:base -->
+
 - Always use the template format.
 - Cross-link both ways when superseding.
 - Never include secrets or sensitive values in ADRs.

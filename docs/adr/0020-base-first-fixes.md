@@ -1,8 +1,8 @@
 # ADR-0020 — Base-first fixes for child projects
 
-- Status: Accepted
+- Status: Superseded by [ADR-0022](./0022-report-base-bugs-as-issues.md)
 - Date: 2026-12-24
-- Supersedes: — / Superseded-by: —
+- Supersedes: — / Superseded-by: [ADR-0022](./0022-report-base-bugs-as-issues.md)
 
 ## Context
 

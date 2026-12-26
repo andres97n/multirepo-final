@@ -53,9 +53,8 @@ export type RefreshInput = z.infer<typeof RefreshInput>;
 /**
  * Admin user row. It deliberately never carries `passwordHash` or lockout
  * fields; Zod objects strip unknown keys, so extra DB fields can never leak.
- * `createdAt` is optional: neither engine's `User` entity carries creation
- * timestamps (the Mongo schema has no such field and the Postgres adapter
- * strips it in `mapRow`), so the listing endpoint may omit it.
+ * `createdAt` is optional: the `User` entity carries no creation timestamp
+ * (the adapters strip it), so the listing endpoint may omit it.
  */
 export const UserListItem = z.object({
   id: z.string(),

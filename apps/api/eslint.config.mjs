@@ -44,22 +44,30 @@ export default [
     files: ['src/**/*.ts', 'test/**/*.ts'],
     rules: driverRule([...MONGO_DRIVERS, ...POSTGRES_DRIVERS]),
   },
+  // @module:db-mongo
   {
     files: ['src/infra/database/mongo/**/*.ts'],
     rules: driverRule(POSTGRES_DRIVERS),
   },
+  // @end-module:db-mongo
+  // @module:db-postgres
   {
     files: ['src/infra/database/postgres/**/*.ts'],
     rules: driverRule(MONGO_DRIVERS),
   },
+  // @end-module:db-postgres
   // Module adapters (e.g. auth) follow the same rule as the infra adapters:
   // each mongo/postgres folder lifts only its engine's group (specs/testing included).
+  // @module:db-mongo
   {
     files: ['src/modules/*/mongo/**/*.ts'],
     rules: driverRule(POSTGRES_DRIVERS),
   },
+  // @end-module:db-mongo
+  // @module:db-postgres
   {
     files: ['src/modules/*/postgres/**/*.ts'],
     rules: driverRule(MONGO_DRIVERS),
   },
+  // @end-module:db-postgres
 ];
