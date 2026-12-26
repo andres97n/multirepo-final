@@ -9,9 +9,9 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 
 /**
  * Database + built api for the web E2E suite (apps/web/playwright.config.ts).
- * The engine follows the wiring in src/app.module.ts: MongoDB runs in memory;
- * Postgres runs in Docker (private compose project `e2e`) and is migrated with
- * the real `db:migrate` step. `--down` removes the Postgres container (called
+ * The engine follows the wiring in src/app.module.ts: one engine runs in memory;
+ * the other runs in Docker (private compose project `e2e`) and is migrated with
+ * the real `db:migrate` step. `--down` removes that container (called
  * by apps/web/e2e/global-teardown.ts; Playwright kills this process tree).
  * Each engine's branch sits in its marker region so `modules:apply` can drop it.
  */

@@ -130,7 +130,7 @@ export class PostgresUsersRepository extends PostgresRepository<User> implements
    * Chosen translation (documented per plan): `role -> roles`, and `eq ->
    * contains` because the shared translator models array membership as
    * `arrayContains` — the same "some element equals the value" semantics the
-   * Mongo adapter gets from equality on an array path.
+   * document adapter gets from equality on an array path.
    */
   list(page: PageQuery, filter: Filter): Promise<Paginated<User>> {
     const translated: Filter = filter.map((item) =>

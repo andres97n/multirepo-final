@@ -1,6 +1,6 @@
 # Performance baseline (M14)
 
-Measured before any budget value was committed (AC-M14.1). Policy and calibration: [ADR-0015](../adr/0015-performance-budget-policy.md).
+Measured before any budget value was committed (AC-M14.1). These are the numbers of the boilerplate; a project measures its own as it grows. See [ADR-0015](../adr/0015-performance-budget-policy.md).
 
 ## Environment
 
@@ -99,8 +99,8 @@ Local (2026-12-03, Docker 29.10.1, containerd store): `.Size` = unpacked + conte
 Accessibility (1.00; 0.98 on `/login`) and best-practices (0.96) did not vary. CI run ids: 46558897616, 46559386545,
 46559392407, 46559519807, 46559533620, 46560016300 (`main`), 46787414211 (`main`; the `perf` job passed, other jobs failed).
 
-This documents the variance; it is not the calibration. `lighthouse.mode` stays `warn` until 10 green `main` runs meet the
-calibration procedure in [ADR-0015](../adr/0015-performance-budget-policy.md). One green `main` run counts so far.
+This documents the variance; it is not the calibration. `lighthouse.mode` stays `warn` until 10 green `main` runs show each
+score varying by 0.05 or less ([ADR-0015](../adr/0015-performance-budget-policy.md)). One green `main` run counts so far.
 
 ## Verified failure paths
 

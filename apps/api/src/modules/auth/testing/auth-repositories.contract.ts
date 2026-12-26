@@ -66,7 +66,7 @@ async function rejected(promise: Promise<unknown>): Promise<unknown> {
 
 /**
  * Auth-specific repository contract (M06 extension of the AC-M04.1 idea):
- * one set of cases shared verbatim by the Mongo and Postgres engine specs so
+ * one set of cases shared verbatim by every engine's adapter spec so
  * both adapters are proven to behave identically on the atomic operations.
  */
 export function runAuthRepositoryContract(

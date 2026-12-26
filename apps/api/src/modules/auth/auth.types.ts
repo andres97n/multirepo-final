@@ -2,7 +2,7 @@ import type { Role, UserStatus } from '@repo/contracts/auth';
 
 /**
  * A persisted user. It deliberately has no `createdAt`/`updatedAt` fields:
- * the Postgres adapter strips them in `mapRow`, so an entity type that
+ * the relational adapter strips them in `mapRow`, so an entity type that
  * carried them would lie on that engine.
  */
 export interface User {

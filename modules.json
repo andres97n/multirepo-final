@@ -5,7 +5,7 @@
       "kind": "db",
       "group": "db",
       "default": true,
-      "description": "Mongoose adapter for infra/database. The default database engine.",
+      "description": "Mongoose adapter for infra/database.",
       "paths": [
         "apps/api/src/infra/database/mongo",
         "apps/api/src/modules/auth/mongo",
@@ -27,7 +27,13 @@
         "apps/api/src/modules/auth/auth.module.ts",
         "apps/api/vitest.config.mts",
         "apps/web/e2e/env.ts",
-        "pnpm-workspace.yaml"
+        "pnpm-workspace.yaml",
+        "apps/api/eslint.config.mjs",
+        "README.md",
+        "apps/api/AGENTS.md",
+        "apps/web/AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DEVELOPMENT-RULES.md"
       ],
       "deps": {
         "api": ["mongoose"],
@@ -47,7 +53,7 @@
       "kind": "db",
       "group": "db",
       "default": false,
-      "description": "Drizzle + pg adapter for infra/database. Optional alternative to db-mongo.",
+      "description": "Drizzle + pg adapter for infra/database.",
       "paths": [
         "apps/api/src/infra/database/postgres",
         "apps/api/migrations",
@@ -69,7 +75,13 @@
         "docker/api.env.example",
         "apps/api/src/modules/auth/auth.module.ts",
         "apps/web/e2e/env.ts",
-        "apps/web/e2e/global-teardown.ts"
+        "apps/web/e2e/global-teardown.ts",
+        "apps/api/eslint.config.mjs",
+        "README.md",
+        "apps/api/AGENTS.md",
+        "apps/web/AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DEVELOPMENT-RULES.md"
       ],
       "deps": {
         "api": ["drizzle-orm", "pg"],
@@ -143,7 +155,14 @@
         "pnpm-workspace.yaml",
         "apps/api/test/docs.e2e-spec.ts",
         "apps/api/test/errors.e2e-spec.ts",
-        "apps/web/e2e/shared/security.spec.ts"
+        "apps/web/e2e/shared/security.spec.ts",
+        "README.md",
+        "packages/contracts/AGENTS.md",
+        "SECURITY.md",
+        "apps/api/AGENTS.md",
+        "apps/web/AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DEVELOPMENT-RULES.md"
       ],
       "deps": {
         "api": ["@nestjs/jwt", "argon2"],
@@ -185,6 +204,68 @@
       },
       "packageExports": {
         "@repo/contracts": ["./auth"]
+      }
+    },
+    {
+      "name": "base",
+      "kind": "optional",
+      "group": "base",
+      "default": true,
+      "description": "Material that only serves the boilerplate itself: its plan, history, module matrix and live checks. /scaffold removes it.",
+      "paths": [
+        "docs/prd.md",
+        "docs/plan.md",
+        "docs/milestones",
+        "docs/releases",
+        "docs/FORKING.md",
+        "docs/adr/0001-monorepo-and-tooling.md",
+        "docs/adr/0002-zod-contracts-single-source.md",
+        "docs/adr/0003-validation-openapi-from-zod.md",
+        "docs/adr/0004-db-ports-and-adapters.md",
+        "docs/adr/0005-drizzle-postgres-adapter.md",
+        "docs/adr/0006-auth-jwt-rotating-refresh.md",
+        "docs/adr/0007-shared-ui-package-tailwind-tokens-shadcn.md",
+        "docs/adr/0008-csp-static-vs-dynamic-routes.md",
+        "docs/adr/0009-bff-session-cookie-csrf-key-rotation.md",
+        "docs/adr/0010-dynamic-global-not-found.md",
+        "docs/adr/0011-module-manifest-marker-pruning.md",
+        "docs/adr/0012-docker-turbo-prune-compose.md",
+        "docs/adr/0013-central-platform-config-ci.md",
+        "docs/adr/0014-distroless-runtime-image.md",
+        "docs/adr/0015-performance-budget-policy.md",
+        "docs/adr/0016-remove-libssl-from-runtime.md",
+        "docs/adr/0017-refresh-grace-winner-pair-and-client-ip.md",
+        "docs/adr/0018-plain-success-bodies.md",
+        "docs/adr/0019-record-status-logical-delete.md",
+        "docs/adr/0020-base-first-fixes.md",
+        "docs/adr/0021-clean-start-for-child-projects.md",
+        "docs/adr/0022-report-base-bugs-as-issues.md",
+        "scripts/live-check",
+        "scripts/modules-matrix.mjs",
+        "scripts/scaffold-docs.test.mjs"
+      ],
+      "markers": [
+        ".github/workflows/ci.yml",
+        ".claude/skills/adr/SKILL.md",
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "CLAUDE.md",
+        "README.md",
+        "SECURITY.md",
+        "apps/api/AGENTS.md",
+        "apps/web/AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DEVELOPMENT-RULES.md",
+        "docs/adr/README.md"
+      ],
+      "deps": {},
+      "env": [],
+      "compose": [],
+      "docs": [],
+      "requires": [],
+      "conflicts": [],
+      "packageScripts": {
+        "multirepo-final": ["modules:matrix"]
       }
     }
   ]

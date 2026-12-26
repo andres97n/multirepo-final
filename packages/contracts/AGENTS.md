@@ -15,9 +15,14 @@ them. The full flow is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#co
 - `src/pagination` — `PageQuery`, `paginated`
 - `src/filters` — `filterSpec`, `FilterOps`
 - `src/health` — `Health`
-- `src/auth` — `Role`, `LoginInput`, `Password`, `MeResponse` (prunable)
 
-`src/index.ts` re-exports everything except `auth`.
+<!-- @module:auth -->
+
+- `src/auth` — `Role`, `LoginInput`, `Password`, `MeResponse`. Optional module: nothing else imports it, and `src/index.ts` does not re-export it.
+
+<!-- @end-module:auth -->
+
+`src/index.ts` re-exports every folder that is not an optional module.
 
 ## Adding a schema
 
@@ -28,6 +33,4 @@ them. The full flow is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md#co
 
 ## Notes
 
-- `auth` is a prunable module: it is imported by no other module and is not
-  re-exported from `src/index.ts`.
 - `zod` is a peer dependency; apps own the zod version.

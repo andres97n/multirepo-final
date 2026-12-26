@@ -2,6 +2,8 @@
 
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/).
 
+<!-- @module:base -->
+
 **Format.** One section per release, `## [x.y.z] - YYYY-MM-DD`, newest first. Each entry names its commit and sits under one of four category headings, which tell a child project whether to pull it (see [docs/FORKING.md](docs/FORKING.md#read-the-changelog)):
 
 - `### Security`: vulnerability fixes, critical dependency bumps, hardening. Almost always propagate.
@@ -10,6 +12,16 @@ All notable changes to this project are documented here. Format based on [Keep a
 - `### Base feature`: work that exists only to build and test the base. Never propagate.
 
 Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories and are left as written.
+
+## [Unreleased]
+
+## [1.3.0] - 2026-12-25
+
+_Clean start for child projects._
+
+### Architecture
+
+- **2026-12-25 22:07 — `a87c169` feat(scaffold): give child projects a clean start** ([ADR-0021](docs/adr/0021-clean-start-for-child-projects.md), [ADR-0022](docs/adr/0022-report-base-bugs-as-issues.md), #66) — `modules:apply` prunes the docs with the code: Markdown files take marker regions, and the new `base` module owns the plan, ADRs, release notes, live checks and module matrix. `/scaffold` always removes it (`--without=base`), strips citations of base ADRs and renames the JWT issuer and audience. `scripts/scaffold-docs.test.mjs` proves the four combos. A child now reports base bugs as issues in the base, which supersedes ADR-0020. Also fixes a folder that ARCHITECTURE listed but does not exist, and adds the missing `db:migrate` step to the quick start.
 
 ## [1.2.2] - 2026-12-24
 
@@ -579,3 +591,5 @@ _Released to `main` at 12:21 (tag `v0.12.0`, merge of `858ed9a`). M13 stays open
   - `@repo/config-typescript` (base, library, nest, next) and `@repo/config-eslint` (base, nest, next) presets; strict TS flags enabled.
   - Prettier, Husky pre-commit running lint-staged (eslint `--max-warnings 0`).
   - ADR template and ADR-0001 (monorepo and tooling); README and AGENTS.md stubs.
+
+<!-- @end-module:base -->

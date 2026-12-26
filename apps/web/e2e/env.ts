@@ -28,7 +28,7 @@ export const apiEnv: Record<string, string> = {
   // @end-module:db-mongo
   // @module:db-postgres
   // // Postgres projects: Docker container in the private compose project `e2e`
-  // // (app role from docker/postgres/init). Ignored on Mongo.
+  // // (app role from docker/postgres/init).
   // E2E_POSTGRES_PORT: String(POSTGRES_PORT),
   // DATABASE_URL: `postgres://app:app@127.0.0.1:${String(POSTGRES_PORT)}/app`,
   // @end-module:db-postgres

@@ -4,6 +4,8 @@ One file per decision, numbered in order. ADRs are immutable: to change a decisi
 
 `pnpm docs:check` fails if an ADR file is missing from this table.
 
+<!-- @module:base -->
+
 | ADR                                                        | Title                                                                       | Status                                                                            | Date       |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------- |
 | [0001](./0001-monorepo-and-tooling.md)                     | Monorepo and tooling                                                        | Accepted                                                                          | 2026-11-15 |
@@ -25,8 +27,12 @@ One file per decision, numbered in order. ADRs are immutable: to change a decisi
 | [0017](./0017-refresh-grace-winner-pair-and-client-ip.md)  | Refresh grace re-serves the winner's pair; the BFF forwards the client IP   | Accepted                                                                          | 2026-12-04 |
 | [0018](./0018-plain-success-bodies.md)                     | Success responses are the plain contract payload                            | Accepted                                                                          | 2026-12-04 |
 | [0019](./0019-record-status-logical-delete.md)             | Record status and logical delete in the DB adapters                         | Accepted                                                                          | 2026-12-23 |
-| [0020](./0020-base-first-fixes.md)                         | Base-first fixes for child projects                                         | Accepted                                                                          | 2026-12-24 |
+| [0020](./0020-base-first-fixes.md)                         | Base-first fixes for child projects                                         | Superseded by [0022](./0022-report-base-bugs-as-issues.md)                        | 2026-12-24 |
+| [0021](./0021-clean-start-for-child-projects.md)           | Clean start for child projects                                              | Accepted                                                                          | 2026-12-25 |
+| [0022](./0022-report-base-bugs-as-issues.md)               | Report base bugs as issues in the base                                      | Accepted                                                                          | 2026-12-25 |
 
 Partial supersession: 0014 replaces only the runtime base image of 0012; 0016 replaces only 0014's acceptance of the `libssl3t64` CVEs; 0017 replaces only 0006's grace-window behaviour and 0009's client-IP consequence. The rest of each older ADR stands.
 
 History check (M15): after acceptance, edits were limited to `Supersedes` / `Superseded-by` lines and cross-links. The one exception is ADR-0013, whose body was corrected on its acceptance day, before M13 closed (`eac561d`: the `ci-ok` rule and the gitleaks allowlist scope).
+
+<!-- @end-module:base -->
