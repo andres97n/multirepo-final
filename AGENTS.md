@@ -40,7 +40,7 @@ apps/api            NestJS 11 / Express 5 — controllers → services (where ne
 apps/web            Next.js 16 / React 19 — RSC, BFF route handlers, proxy.ts
 packages/contracts  Zod 4 schemas + types: the single source of truth for HTTP shapes
 packages/ui         Tailwind v4 tokens + accessible shadcn primitives
-packages/config-*   shared tsconfig and ESLint presets
+packages/config-*   shared tsconfig and ESLint presets (`bun lint` reads them)
 modules.json        module manifest (paths, deps, env, markers, requires/conflicts)
 scripts/            modules, docs-check, CI glue, docker-smoke, perf/
 docs/               adr/ · perf/ · ARCHITECTURE · DEVELOPMENT-RULES
@@ -82,11 +82,11 @@ Data access goes through the `infra/database/core` ports (`Repository`, filters,
 pnpm install
 pnpm dev                 # all apps (turbo); never start it from an agent to verify work
 pnpm dev:db              # the DB engine via compose.dev.yaml
-pnpm lint | typecheck | test | test:e2e | build   # build: env in apps/web/AGENTS.md#environment
+pnpm lint | typecheck | test | test:e2e | build   # lint and types run on Bun; build: env in apps/web/AGENTS.md#environment
 pnpm test:coverage       # tests with coverage thresholds (what CI runs)
 pnpm test:e2e:web        # Playwright on the production build
 pnpm test:scripts        # node:test for scripts/
-pnpm format              # prettier --write .
+pnpm format              # bun fmt (reads prettier.config.mjs)
 pnpm modules:check       # module manifest
 pnpm docs:check          # links, anchors, pnpm scripts, env tables, ADR index
 pnpm perf:check          # perf-budgets.json + generated lighthouserc files
@@ -101,7 +101,7 @@ Database and seeding commands: [README](README.md#scripts). Real-database checks
 
 1. Read the workspace `AGENTS.md` before you edit in it.
 2. **Contract-first.** HTTP shapes live in `@repo/contracts` only.
-3. Features use DB ports only. Database driver imports stay in their adapter folder; ESLint enforces it.
+3. Features use DB ports only. Database driver imports stay in their adapter folder; `pnpm lint` enforces it.
 4. Keep a module's code in its own folders; shared files only wire it (see [Modules](#modules)).
 5. Gates: 0 lint warnings, strict typecheck, no `any`, coverage at or above thresholds (≥ 85% on `infra/database/**`), one test runner (Vitest; Playwright for web e2e).
 6. Pin dependencies exactly. Never add a dependency for something a few lines can do.

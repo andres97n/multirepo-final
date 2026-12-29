@@ -615,7 +615,7 @@ function cmdApply(argv) {
 
   /** @type {string[]} */
   const actions = [];
-  /** Files this run rewrote; formatted with Prettier at the end. @type {Set<string>} */
+  /** Files this run rewrote; formatted with bun fmt at the end. @type {Set<string>} */
   const written = new Set();
 
   // Build the set of deleted path prefixes (normalized with trailing slash for dirs)
@@ -793,7 +793,7 @@ function cmdApply(argv) {
     }
   }
 
-  // 5) JSON.stringify output is not Prettier-clean (short arrays), so format what this run wrote
+  // 5) JSON.stringify output is not bun fmt-clean (short arrays), so format what this run wrote
   if (!args.dryRun && written.size > 0) {
     actions.push(formatWritten([...written]));
   }
@@ -809,24 +809,20 @@ function cmdApply(argv) {
 }
 
 /**
- * Runs Prettier once over the files a real apply wrote. Never fails the apply.
+ * Runs bun fmt once over the files a real apply wrote. Never fails the apply.
  * @param {string[]} files
  * @returns {string} action line for the summary
  */
 function formatWritten(files) {
-  // Run Prettier's JS entry with node: no shell, so paths with spaces and long file lists
+  // Run the local Bun binary directly: no shell, so paths with spaces and long file lists
   // are safe on Windows (.cmd shims need a shell and split on spaces).
-  const bin = join(REPO_ROOT, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+  const bin = join(REPO_ROOT, 'node_modules', 'bun', 'bin', 'bun.exe');
   if (!existsSync(bin)) return 'FORMAT PENDING: run pnpm format after pnpm install';
   try {
-    execFileSync(
-      process.execPath,
-      [bin, '--write', '--ignore-unknown', '--log-level', 'warn', ...files],
-      {
-        cwd: REPO_ROOT,
-        stdio: 'pipe',
-      },
-    );
+    execFileSync(bin, ['fmt', '--no-script', '--ignore-unknown', ...files], {
+      cwd: REPO_ROOT,
+      stdio: 'pipe',
+    });
     return `FORMATTED ${String(files.length)} files`;
   } catch {
     return 'FORMAT FAILED: run pnpm format';

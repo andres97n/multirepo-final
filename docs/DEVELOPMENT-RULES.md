@@ -63,7 +63,7 @@ With `auth`:
 
 ## db
 
-- **Do** depend on the `infra/database/core` ports only; driver imports stay inside their adapter folder (ESLint enforces it).
+- **Do** depend on the `infra/database/core` ports only; driver imports stay inside their adapter folder (`pnpm lint` enforces it).
 - **Do** whitelist filter and sort fields per repository and run the shared repository contract suite for each adapter.
 - **Do** keep coverage ≥ 85% on `infra/database/**`.
 - **Don't** wire a second engine in one app without an ADR.
@@ -92,9 +92,10 @@ Postgres: **do** generate migrations with `pnpm --filter api db:generate` and ap
 
 - **Do** use Vitest (unit, integration, api e2e with supertest) and Playwright (web e2e); no other runner.
 - **Do** keep 0 lint warnings, strict typecheck and no `any`.
+- **Do** pass `--no-script` when you call `bun fmt`, `bun lint` or `bun check` directly: without it Bun runs the `package.json` script of that name. `bun test` and `bun install` are not used here.
 - **Do** stay at or above the coverage thresholds in each workspace's vitest config (`pnpm test:coverage` is what CI runs).
 - **Do** use the in-memory database in unit tests; prove the real engine with a [live check](#live-verification).
-- **Do** let the pre-commit hook run (husky + lint-staged: Prettier, ESLint, `modules:check`, `docs:check`). Never use `--no-verify`.
+- **Do** let the pre-commit hook run (husky + lint-staged: `bun fmt`, `bun lint`, `modules:check`, `docs:check`). Never use `--no-verify`.
 - **Don't** use `test.only`, `test.skip` or `waitForTimeout` in Playwright specs.
 
 ## Docs

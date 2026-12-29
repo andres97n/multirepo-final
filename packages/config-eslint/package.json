@@ -9,8 +9,8 @@
     "./next": "./next.js"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "lint": "bun lint --type-aware --max-warnings=0 --no-script",
+    "typecheck": "bun check --no-script -p tsconfig.json --incremental false"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",

@@ -240,6 +240,9 @@
         "docs/adr/0020-base-first-fixes.md",
         "docs/adr/0021-clean-start-for-child-projects.md",
         "docs/adr/0022-report-base-bugs-as-issues.md",
+        "docs/adr/0023-evaluate-bun-toolchain.md",
+        "docs/adr/0024-adopt-bun-static-tools.md",
+        "docs/perf/bun-evaluation.md",
         "scripts/live-check",
         "scripts/modules-matrix.mjs",
         "scripts/scaffold-docs.test.mjs"
