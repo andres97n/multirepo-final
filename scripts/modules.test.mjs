@@ -10,12 +10,15 @@ import assert from 'node:assert/strict';
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -275,7 +278,7 @@ describe('modules.mjs apply', () => {
       assert.equal(code, 0);
       assert.match(stdout, /Selected: db-mongo/);
       assert.match(stdout, /Removed:.*db-postgres.*auth/);
-      // The temp fixture has no node_modules, so Prettier formatting is deferred
+      // The temp fixture has no node_modules, so bun fmt formatting is deferred
       assert.match(stdout, /FORMAT PENDING/);
 
       // Paths deleted
@@ -318,6 +321,28 @@ describe('modules.mjs apply', () => {
       const newManifest = JSON.parse(readFileSync(join(root, 'modules.json'), 'utf8'));
       assert.equal(newManifest.modules.length, 1);
       assert.equal(newManifest.modules[0].name, 'db-mongo');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('formats the files it writes with the local bun binary', () => {
+    const root = makeTempFixture();
+    try {
+      mkdirSync(join(root, 'node_modules'), { recursive: true });
+      const realBun = realpathSync(join(__dirname, '..', 'node_modules', 'bun'));
+      symlinkSync(realBun, join(root, 'node_modules', 'bun'), 'junction');
+      const { stdout, code } = run(root, ['apply', '--db=mongo', '--without=auth']);
+      assert.equal(code, 0);
+      assert.match(stdout, /FORMATTED \d+ files/);
+      execFileSync(
+        join(root, 'node_modules', 'bun', 'bin', 'bun.exe'),
+        ['fmt', '--check', '--no-script', 'modules.json'],
+        {
+          cwd: root,
+          stdio: 'pipe',
+        },
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

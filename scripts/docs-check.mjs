@@ -47,7 +47,7 @@ const PNPM_BUILTINS = new Set([
   'why',
   'turbo',
   'eslint',
-  'prettier',
+  'bun',
   'tsc',
   'lhci',
   'playwright',

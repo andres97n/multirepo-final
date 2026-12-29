@@ -44,15 +44,15 @@ Principles of the base:
 
 ## Stack
 
-| Area      | Choice                                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------- |
-| Monorepo  | pnpm 11 workspace, Turborepo, Node ≥ 24, one TypeScript version, strict everywhere                          |
-| API       | NestJS 11, Express 5, nestjs-zod, nestjs-pino, helmet, @nestjs/throttler, @nestjs/swagger                   |
-| Web       | Next.js 16 (App Router, RSC), React 19                                                                      |
-| Contracts | Zod 4, built with tsdown (ESM + CJS)                                                                        |
-| UI        | Tailwind v4, Radix/shadcn, class-variance-authority, tailwind-merge, lucide-react                           |
-| Quality   | Vitest + v8 coverage, Playwright, ESLint flat config, Prettier, husky + lint-staged                         |
-| Ops       | Docker multi-stage `turbo prune` images (distroless, non-root, HEALTHCHECK), GitHub Actions, Renovate, LHCI |
+| Area      | Choice                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo  | pnpm 11 workspace, Turborepo, Node ≥ 24, one TypeScript version, strict everywhere                                            |
+| API       | NestJS 11, Express 5, nestjs-zod, nestjs-pino, helmet, @nestjs/throttler, @nestjs/swagger                                     |
+| Web       | Next.js 16 (App Router, RSC), React 19                                                                                        |
+| Contracts | Zod 4, built with tsdown (ESM + CJS)                                                                                          |
+| UI        | Tailwind v4, Radix/shadcn, class-variance-authority, tailwind-merge, lucide-react                                             |
+| Quality   | Vitest + v8 coverage, Playwright, Bun 1.5 (`bun lint` on the ESLint flat config, `bun fmt`, `bun check`), husky + lint-staged |
+| Ops       | Docker multi-stage `turbo prune` images (distroless, non-root, HEALTHCHECK), GitHub Actions, Renovate, LHCI                   |
 
 <!-- @module:db-mongo -->
 
@@ -78,7 +78,7 @@ Principles of the base:
 
 <!-- @end-module:auth -->
 
-Deliberately excluded: class-validator and class-transformer (Zod replaces them), passport (plain guards are enough), bcrypt (Argon2id), eslint-plugin-prettier (Prettier runs on its own).
+Deliberately excluded: class-validator and class-transformer (Zod replaces them), passport (plain guards are enough), bcrypt (Argon2id), eslint-plugin-prettier (`bun fmt` runs on its own).
 
 ### Optional integrations (documented, not installed)
 
@@ -266,7 +266,7 @@ Checklist for a feature that is part of the app itself:
 
 1. Contract first: schemas in `packages/contracts/src/<name>/`, then `pnpm --filter @repo/contracts build`.
 2. Repository port in `apps/api/src/modules/<name>/<name>.repository.ts` (abstract class; adapters map driver errors to `DbError`s).
-3. The adapter in `modules/<name>/<engine>/`. ESLint allows driver imports only in those folders.
+3. The adapter in `modules/<name>/<engine>/`. The lint config allows driver imports only in those folders.
 4. Vitest: add the new `src/modules/<name>/**` glob to the coverage `include` in `apps/api/vitest.config.mts`.
 5. Tests: a repository spec (see [apps/api](../apps/api/AGENTS.md#database-rules)) and an e2e spec in `apps/api/test/`.
 6. Docs: nested `AGENTS.md` and env rows; an ADR only if it adds a dependency or a trade-off.
@@ -305,7 +305,7 @@ In the base, also:
 | PRD decision                                                              | Recorded in                                                                                                                                                    |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | §4.1 pnpm + Turborepo, Node 24, one TS version, Vitest only (NFR-QUAL-4)  | [ADR-0001](./adr/0001-monorepo-and-tooling.md)                                                                                                                 |
-| §4.1 ESLint flat config + separate Prettier                               | [ADR-0001](./adr/0001-monorepo-and-tooling.md)                                                                                                                 |
+| §4.1 ESLint flat config + separate formatter, both run by Bun             | [ADR-0001](./adr/0001-monorepo-and-tooling.md), [ADR-0024](./adr/0024-adopt-bun-static-tools.md)                                                               |
 | NFR-QUAL-3 husky + lint-staged pre-commit                                 | [DEVELOPMENT-RULES](./DEVELOPMENT-RULES.md#tests)                                                                                                              |
 | §4.1 Zod contracts as single source of truth                              | [ADR-0002](./adr/0002-zod-contracts-single-source.md), [Contract-first flow](#contract-first-flow)                                                             |
 | §4.1 Zod validation pipe, OpenAPI from Zod, no class-validator            | [ADR-0003](./adr/0003-validation-openapi-from-zod.md)                                                                                                          |
