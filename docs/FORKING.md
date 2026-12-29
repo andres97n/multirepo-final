@@ -39,12 +39,12 @@ A child keeps the ADR template and index (its scaffold ADR is the first entry), 
 
 Every base release is a section `## [x.y.z] - date` in [CHANGELOG.md](../CHANGELOG.md). Entries sit under one of four category headings, and each entry names its commit. Read the sections newer than the child's `boilerplate.version`.
 
-| Category heading | What it holds                                                     | Propagate?                                  |
-| ---------------- | ----------------------------------------------------------------- | ------------------------------------------- |
-| `Security`       | vulnerability fixes, critical dependency bumps, hardening         | Almost always                               |
-| `Tooling`        | ESLint, TypeScript, Turbo, CI, scripts, perf checks, docs tooling | Yes, if it doesn't break the child's layout |
-| `Architecture`   | structure changes: module system, image layout, ports, flows      | Only if the child needs it                  |
-| `Base feature`   | things that exist only to build and test the base itself          | Never                                       |
+| Category heading | What it holds                                                              | Propagate?                                  |
+| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------- |
+| `Security`       | vulnerability fixes, critical dependency bumps, hardening                  | Almost always                               |
+| `Tooling`        | Bun, lint rules, TypeScript, Turbo, CI, scripts, perf checks, docs tooling | Yes, if it doesn't break the child's layout |
+| `Architecture`   | structure changes: module system, image layout, ports, flows               | Only if the child needs it                  |
+| `Base feature`   | things that exist only to build and test the base itself                   | Never                                       |
 
 Entries from before v0.14.0 that sit under `Added`, `Changed` or `Fixed` predate the categories; judge them by the same table.
 

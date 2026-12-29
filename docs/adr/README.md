@@ -8,7 +8,7 @@ One file per decision, numbered in order. ADRs are immutable: to change a decisi
 
 | ADR                                                        | Title                                                                       | Status                                                                            | Date       |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------- |
-| [0001](./0001-monorepo-and-tooling.md)                     | Monorepo and tooling                                                        | Accepted                                                                          | 2026-11-15 |
+| [0001](./0001-monorepo-and-tooling.md)                     | Monorepo and tooling                                                        | Partially superseded by [0024](./0024-adopt-bun-static-tools.md)                  | 2026-11-15 |
 | [0002](./0002-zod-contracts-single-source.md)              | Zod contracts as single source                                              | Accepted                                                                          | 2026-11-15 |
 | [0003](./0003-validation-openapi-from-zod.md)              | Validation and OpenAPI from Zod                                             | Accepted                                                                          | 2026-11-15 |
 | [0004](./0004-db-ports-and-adapters.md)                    | DB behind ports; one primary engine per app                                 | Accepted                                                                          | 2026-11-22 |
@@ -30,8 +30,10 @@ One file per decision, numbered in order. ADRs are immutable: to change a decisi
 | [0020](./0020-base-first-fixes.md)                         | Base-first fixes for child projects                                         | Superseded by [0022](./0022-report-base-bugs-as-issues.md)                        | 2026-12-24 |
 | [0021](./0021-clean-start-for-child-projects.md)           | Clean start for child projects                                              | Accepted                                                                          | 2026-12-25 |
 | [0022](./0022-report-base-bugs-as-issues.md)               | Report base bugs as issues in the base                                      | Accepted                                                                          | 2026-12-25 |
+| [0023](./0023-evaluate-bun-toolchain.md)                   | Evaluate the Bun toolchain, tool by tool                                    | Accepted                                                                          | 2026-12-28 |
+| [0024](./0024-adopt-bun-static-tools.md)                   | Adopt `bun fmt`, `bun lint` and `bun check`                                 | Accepted                                                                          | 2026-12-29 |
 
-Partial supersession: 0014 replaces only the runtime base image of 0012; 0016 replaces only 0014's acceptance of the `libssl3t64` CVEs; 0017 replaces only 0006's grace-window behaviour and 0009's client-IP consequence. The rest of each older ADR stands.
+Partial supersession: 0014 replaces only the runtime base image of 0012; 0016 replaces only 0014's acceptance of the `libssl3t64` CVEs; 0017 replaces only 0006's grace-window behaviour and 0009's client-IP consequence; 0024 replaces only 0001's format, lint and typecheck commands. The rest of each older ADR stands.
 
 History check (M15): after acceptance, edits were limited to `Supersedes` / `Superseded-by` lines and cross-links. The one exception is ADR-0013, whose body was corrected on its acceptance day, before M13 closed (`eac561d`: the `ci-ok` rule and the gitleaks allowlist scope).
 

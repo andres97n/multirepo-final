@@ -93,12 +93,12 @@ The whole new-project and update flow is in [docs/FORKING.md](docs/FORKING.md).
 | -------------------------------------------- | ----------------------------------------------------- |
 | `pnpm dev` / `pnpm dev:db`                   | apps in watch mode / selected DB via compose.dev.yaml |
 | `pnpm build`                                 | build every workspace                                 |
-| `pnpm lint` / `pnpm typecheck`               | ESLint (0 warnings) / strict `tsc`                    |
+| `pnpm lint` / `pnpm typecheck`               | `bun lint` (0 warnings) / strict `bun check`          |
 | `pnpm test` / `pnpm test:coverage`           | Vitest / with coverage thresholds (CI)                |
 | `pnpm test:e2e`                              | api e2e (supertest)                                   |
 | `pnpm test:e2e:web` / `pnpm test:e2e:web:ui` | Playwright on the production build / in UI mode       |
 | `pnpm test:scripts`                          | `node:test` for `scripts/`                            |
-| `pnpm format` / `pnpm format:check`          | Prettier write / check                                |
+| `pnpm format` / `pnpm format:check`          | `bun fmt` write / check                               |
 | `pnpm docs:check`                            | links, anchors, `pnpm` scripts, env tables, ADR index |
 | `pnpm modules:check`                         | module manifest                                       |
 | `pnpm docker:smoke`                          | build and run the stack, check it, tear down          |

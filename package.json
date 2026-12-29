@@ -8,22 +8,22 @@
     "pnpm": ">=11"
   },
   "boilerplate": {
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "scripts": {
     "dev": "turbo run dev",
     "dev:db": "docker compose -f compose.dev.yaml up -d --wait",
     "docker:smoke": "node scripts/docker-smoke.mjs",
     "build": "turbo run build",
-    "lint": "turbo run lint && eslint --max-warnings 0 scripts",
+    "lint": "turbo run lint && bun lint --type-aware --max-warnings=0 --no-script scripts",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
     "test:e2e": "turbo run test:e2e",
     "test:e2e:web": "pnpm --filter web exec playwright install chromium && turbo run build --filter=api... --filter=\"web^...\" && pnpm --filter web test:e2e:web",
     "test:e2e:web:ui": "pnpm --filter web exec playwright install chromium && turbo run build --filter=api... --filter=\"web^...\" && pnpm --filter web test:e2e:web:ui",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --check --no-script",
     "docs:check": "node scripts/docs-check.mjs",
     "modules:check": "node scripts/modules.mjs check",
     "modules:apply": "node scripts/modules.mjs apply",
@@ -41,11 +41,9 @@
   "devDependencies": {
     "@lhci/cli": "0.17.0",
     "@repo/config-eslint": "workspace:*",
-    "eslint": "10.15.0",
+    "bun": "1.5.0",
     "husky": "9.1.7",
     "lint-staged": "17.6.2",
-    "prettier": "3.10.1",
-    "turbo": "2.11.13",
-    "typescript": "6.0.3"
+    "turbo": "2.11.13"
   }
 }

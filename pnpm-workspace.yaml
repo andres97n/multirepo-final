@@ -23,6 +23,8 @@ allowBuilds:
   # esbuild ships prebuilt platform binaries; its install script links the
   # platform package (pulled in by vitest/vite and @tailwindcss tooling).
   esbuild: true
+  # bun's install script puts the platform binary in place.
+  bun: true
 
 # Transitive versions with advisories, forced to patched releases. Drop each once
 # its parents (typescript-estree; drizzle-kit's @esbuild-kit; eslint and argon2's

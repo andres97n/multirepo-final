@@ -163,8 +163,8 @@ routing concerns to the browser. Pass a contract schema from `@repo/contracts`
 pnpm --filter web dev            # next dev (do not run from agents)
 pnpm --filter web build          # next build (static routes must stay ○)
 pnpm --filter web start          # next start
-pnpm --filter web lint           # eslint, 0 warnings
-pnpm --filter web typecheck      # strict tsc --noEmit
+pnpm --filter web lint           # bun lint, 0 warnings
+pnpm --filter web typecheck      # strict bun check
 pnpm --filter web test           # vitest run (node + jsdom projects)
 pnpm --filter web test:coverage  # + v8 coverage (>= 80% on src/lib)
 pnpm --filter web check:bundle   # after build: no server modules in .next/static
@@ -193,7 +193,7 @@ There is no `public/` folder; add a `COPY` for it in the runtime stage when one 
 
 - Specs live in `e2e/auth/` (with the auth module), `e2e/no-auth/` (without it) and `e2e/shared/` (always). `playwright.config.ts` picks exactly one project by whether `src/app/(auth)` exists, so a spec in the wrong folder never runs in the wrong project.
 - Import `test` and `expect` from `../fixtures` (not from `@playwright/test`). The auto `violations` fixture fails any test that causes a CSP violation or an uncaught page error.
-- Web-first assertions only (`expect(locator).toBeVisible()`, `toHaveURL`). No `waitForTimeout`, `test.only` or `test.skip` (ESLint blocks the last two).
+- Web-first assertions only (`expect(locator).toBeVisible()`, `toHaveURL`). No `waitForTimeout`, `test.only` or `test.skip` (`pnpm lint` blocks the last two).
 - Env (ports, secrets) lives in `e2e/env.ts`. The api and web servers are started by Playwright's `webServer`; never start them by hand.
 - Debug a failing test with `pnpm test:e2e:web:ui`. Failures keep a trace, screenshot and video in `apps/web/test-results/` (gitignored); open a trace with `pnpm exec playwright show-trace <trace.zip>`.
 - Firefox and WebKit are optional and not configured; the matrix is Chromium only (M10 scope).

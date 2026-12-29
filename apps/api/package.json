@@ -16,8 +16,8 @@
     "db:migrate": "drizzle-kit migrate",
     "start": "node dist/main.js",
     "start:prod": "node dist/main.js",
-    "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "bun lint --type-aware --max-warnings=0 --no-script",
+    "typecheck": "bun check --no-script -p tsconfig.json --incremental false",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "vitest run --config vitest.e2e.config.mts"
@@ -57,7 +57,6 @@
     "@types/supertest": "7.2.1",
     "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "0.31.11",
-    "eslint": "10.15.0",
     "mongodb-memory-server": "12.0.0",
     "pino-pretty": "13.2.0",
     "supertest": "7.3.2",

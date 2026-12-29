@@ -126,18 +126,20 @@ Each milestone has its own file in [`milestones/`](./milestones/). The file hold
 | M14 | [Perf budgets](./milestones/M14-perf-budgets.md)               | M12, M13      | Done   | Baseline, per-route JS, LHCI, image size budgets                                  |
 | M15 | [Docs](./milestones/M15-docs.md)                               | M01–M14       | Done   | Docs complete enough for an agent to work from them alone                         |
 | M16 | [v1 acceptance](./milestones/M16-acceptance.md)                | M00–M15       | Done   | Prove PRD §9 from a clean state; tag v1.0.0                                       |
+| M17 | [Bun evaluation](./milestones/M17-bun-evaluation.md)           | M16           | Done   | Measure Bun 1.5 against the current toolchain; one verdict per tool               |
+| M18 | [Bun static tools](./milestones/M18-bun-static-tools.md)       | M17           | Done   | Format, lint and typecheck on Bun; unused packages removed                        |
 
 ### Dependency graph
 
 ```
 M00 → M01 ─┬→ M02 → M03 ─┬→ M04 → M05 → M06 ─┐
-           │             │                    ├→ M09 → M10 → M11 → M12 → M13 → M14 → M15 → M16
+           │             │                    ├→ M09 → M10 → M11 → M12 → M13 → M14 → M15 → M16 → M17 → M18
            └→ M07 ───────┴→ M08 ──────────────┘
 ```
 
 - M07 can run in parallel with M02–M06.
 - Docs grow in every milestone; M15 finalizes them.
-- ADR numbers follow the order decisions are made (0001 in M01, 0015 in M14, 0016 in M15/M16); see [adr/README.md](./adr/README.md).
+- ADR numbers follow the order decisions are made (0001 in M01, 0015 in M14, 0016 in M15/M16, 0023 in M17, 0024 in M18); see [adr/README.md](./adr/README.md).
 
 ## 5. Milestone file template
 
