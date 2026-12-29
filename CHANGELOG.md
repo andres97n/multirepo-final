@@ -15,6 +15,10 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
+_Format, lint and typecheck on Bun._
+
 ### Tooling
 
 - **2026-12-29 10:59 — `838f6f6` M18: format, lint and typecheck run on Bun** ([ADR-0024](docs/adr/0024-adopt-bun-static-tools.md), [M18](docs/milestones/M18-bun-static-tools.md)) — `pnpm format`, `lint` and `typecheck`, the pre-commit hook and `modules:apply` now use `bun fmt`, `bun lint` and `bun check` 1.5.0. The rules and config files do not change, and a full uncached pass drops from about 30 s to about 4 s. Bun is a pinned root devDependency, so `pnpm install` brings it. Removed as unused: `prettier`; `eslint` from the root, api, web and contracts; `typescript` from the root, ui and `config-typescript`. **Upgrade:** run `pnpm install`. The ESLint editor extension no longer finds `eslint` in api, web or contracts; pointing `eslint.nodePath` to `packages/config-eslint/node_modules` should restore it (not tested).
