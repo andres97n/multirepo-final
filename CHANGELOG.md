@@ -15,6 +15,14 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+### Tooling
+
+- **2026-12-29 10:59 — `838f6f6` M18: format, lint and typecheck run on Bun** ([ADR-0024](docs/adr/0024-adopt-bun-static-tools.md), [M18](docs/milestones/M18-bun-static-tools.md)) — `pnpm format`, `lint` and `typecheck`, the pre-commit hook and `modules:apply` now use `bun fmt`, `bun lint` and `bun check` 1.5.0. The rules and config files do not change, and a full uncached pass drops from about 30 s to about 4 s. Bun is a pinned root devDependency, so `pnpm install` brings it. Removed as unused: `prettier`; `eslint` from the root, api, web and contracts; `typescript` from the root, ui and `config-typescript`. **Upgrade:** run `pnpm install`. The ESLint editor extension no longer finds `eslint` in api, web or contracts; pointing `eslint.nodePath` to `packages/config-eslint/node_modules` should restore it (not tested).
+
+### Base feature
+
+- **2026-12-29 10:59 — `838f6f6` M17: Bun toolchain evaluation** ([ADR-0023](docs/adr/0023-evaluate-bun-toolchain.md)) — [M17](docs/milestones/M17-bun-evaluation.md) measures Bun 1.5.0 against the current tools ([results](docs/perf/bun-evaluation.md)). Verdicts: adopt `bun fmt`, `bun lint` and `bun check`; wait on `bun test`, which cannot enforce the branch and statement thresholds; reject `bun install`. CI would not get faster. M17 itself migrates nothing.
+
 ## [1.3.0] - 2026-12-25
 
 _Clean start for child projects._

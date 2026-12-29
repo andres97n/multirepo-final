@@ -52,7 +52,7 @@ or to customize the module selection (DB engine, optional modules).
    ```
 
    Then run `pnpm modules:check`; it must pass. `apply` prints `FORMAT PENDING`
-   because Prettier is not installed yet; step 6 formats the files.
+   because Bun is not installed yet; step 6 formats the files.
 
    This is the clean start: it also deletes the base's plan, ADRs, release notes,
    `docs/FORKING.md`, live checks and module matrix, empties the CHANGELOG and

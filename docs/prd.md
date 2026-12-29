@@ -58,7 +58,7 @@ The cross-cutting axis is maintenance: Renovate, tests, lint/typecheck/build and
   - `db-core`: repository interfaces, pagination, filters and shared errors.
   - An engine adapter, chosen per project (see 4.2).
 - **Tooling:**
-  - ESLint 10 flat config ([ADR-0001](adr/0001-monorepo-and-tooling.md)), Prettier, Husky + lint-staged.
+  - ESLint 10 flat config ([ADR-0001](adr/0001-monorepo-and-tooling.md)) and Prettier style, both run by Bun ([ADR-0024](adr/0024-adopt-bun-static-tools.md)), Husky + lint-staged.
   - Vitest with v8 coverage, Playwright E2E.
   - Docker images built with `turbo prune`, plus compose files.
   - GitHub Actions through reusable workflows, and a thin Renovate config.

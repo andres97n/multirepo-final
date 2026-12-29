@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-15
-- Supersedes: — / Superseded-by: —
+- Supersedes: — / Superseded-by: [ADR-0024](./0024-adopt-bun-static-tools.md) (the format, lint and typecheck commands only)
 
 ## Context
 
