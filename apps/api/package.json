@@ -33,7 +33,7 @@
     "argon2": "0.45.2",
     "drizzle-orm": "0.45.4",
     "helmet": "8.3.0",
-    "mongoose": "9.13.1",
+    "mongoose": "9.13.5",
     "nestjs-pino": "5.3.2",
     "nestjs-zod": "5.6.0",
     "pg": "8.23.1",
