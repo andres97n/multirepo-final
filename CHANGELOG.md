@@ -15,6 +15,10 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+### Security
+
+- **2026-12-31 10:36 — `d170713`, `41738bb`: patched mongoose, minimatch and ws** — mongoose 9.13.5 (GHSA-5cx5-32j5-vrmm, `d170713`); the minimatch override moves to 11.0.25 for every consumer (GHSA-p9q2-3w37-w9wr); a new override moves ws to 8.23.4, dev only, through `@lhci/cli` (GHSA-8862-65x6-997w). **Upgrade:** run `pnpm install`.
+
 ## [1.4.0] - 2026-12-29
 
 _Format, lint and typecheck on Bun._
