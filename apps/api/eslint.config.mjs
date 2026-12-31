@@ -12,20 +12,22 @@ const POSTGRES_DRIVERS = [
   '@electric-sql/pglite/*',
 ];
 
+const MESSAGE =
+  'Import database ports from src/infra/database/core instead of the driver (AC-M04.9 / AC-M05.9).';
+
 /** Forbids the given driver packages; each adapter dir lifts only its own. */
 function driverRule(group) {
+  // `no-restricted-imports` skips `import()`. A raw slash would end an esquery regex.
+  const names = group.filter((name) => !name.endsWith('/*')).join('|');
+  const driver = `^(${names})($|/)`.replaceAll('/', '\\u002F');
   return {
-    'no-restricted-imports': [
+    'no-restricted-imports': ['error', { patterns: [{ group, message: MESSAGE }] }],
+    'no-restricted-syntax': [
       'error',
-      {
-        patterns: [
-          {
-            group,
-            message:
-              'Import database ports from src/infra/database/core instead of the driver (AC-M04.9 / AC-M05.9).',
-          },
-        ],
-      },
+      ...[
+        `ImportExpression > Literal.source[value=/${driver}/]`,
+        `ImportExpression > TemplateLiteral.source > TemplateElement[value.raw=/${driver}/]`,
+      ].map((selector) => ({ selector, message: MESSAGE })),
     ],
   };
 }
