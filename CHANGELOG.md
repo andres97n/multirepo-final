@@ -15,6 +15,10 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-31
+
+_Driver-import lint rule covers dynamic imports._
+
 ### Tooling
 
 - **2026-12-31 13:46 — `35013f7`: the driver-import lint rule catches `import()`** — `no-restricted-imports` skips dynamic imports, so a driver loaded with `import()` outside its adapter folder passed lint. A `no-restricted-syntax` rule built from the same driver list now rejects it (#79). **Upgrade:** none, unless your code dynamically imports a driver outside its adapter.
