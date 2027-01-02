@@ -15,6 +15,10 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+## [2.0.0] - 2027-01-01
+
+_PostgreSQL 18. Breaking for existing installs: a 17 data volume does not start on 18._
+
 ### Architecture
 
 - **2027-01-01 20:15 — `eb0017c`: PostgreSQL 18 (M19)** ([ADR-0025](docs/adr/0025-postgres-18.md), [M19](docs/milestones/M19-postgres-18.md), #84) — `compose.dev.yaml` and `compose.yaml` move from 17 to 18, and the data volume mounts at `/var/lib/postgresql`. **Breaking:** a 17 volume does not start on 18. **Upgrade:** for development use `-f compose.dev.yaml`, for the prod-like stack `-f compose.yaml`.
