@@ -63,7 +63,7 @@ services:
   # @end-module:db-mongo
   # @module:db-postgres
   postgres:
-    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     environment:
       # Superuser is for provisioning only; the app connects as the `app` role
       # created by docker/postgres/init/01-app-role.sh (NOSUPERUSER).
@@ -71,7 +71,7 @@ services:
       POSTGRES_DB: app
     env_file: ${POSTGRES_ENV_FILE:-docker/postgres.env}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d app']

@@ -242,6 +242,7 @@
         "docs/adr/0022-report-base-bugs-as-issues.md",
         "docs/adr/0023-evaluate-bun-toolchain.md",
         "docs/adr/0024-adopt-bun-static-tools.md",
+        "docs/adr/0025-postgres-18.md",
         "docs/perf/bun-evaluation.md",
         "scripts/live-check",
         "scripts/modules-matrix.mjs",

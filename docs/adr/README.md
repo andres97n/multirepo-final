@@ -32,6 +32,7 @@ One file per decision, numbered in order. ADRs are immutable: to change a decisi
 | [0022](./0022-report-base-bugs-as-issues.md)               | Report base bugs as issues in the base                                      | Accepted                                                                          | 2026-12-25 |
 | [0023](./0023-evaluate-bun-toolchain.md)                   | Evaluate the Bun toolchain, tool by tool                                    | Accepted                                                                          | 2026-12-28 |
 | [0024](./0024-adopt-bun-static-tools.md)                   | Adopt `bun fmt`, `bun lint` and `bun check`                                 | Accepted                                                                          | 2026-12-29 |
+| [0025](./0025-postgres-18.md)                              | Run PostgreSQL 18                                                           | Accepted                                                                          | 2027-01-01 |
 
 Partial supersession: 0014 replaces only the runtime base image of 0012; 0016 replaces only 0014's acceptance of the `libssl3t64` CVEs; 0017 replaces only 0006's grace-window behaviour and 0009's client-IP consequence; 0024 replaces only 0001's format, lint and typecheck commands. The rest of each older ADR stands.
 

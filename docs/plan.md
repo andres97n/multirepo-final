@@ -128,18 +128,19 @@ Each milestone has its own file in [`milestones/`](./milestones/). The file hold
 | M16 | [v1 acceptance](./milestones/M16-acceptance.md)                | M00–M15       | Done   | Prove PRD §9 from a clean state; tag v1.0.0                                       |
 | M17 | [Bun evaluation](./milestones/M17-bun-evaluation.md)           | M16           | Done   | Measure Bun 1.5 against the current toolchain; one verdict per tool               |
 | M18 | [Bun static tools](./milestones/M18-bun-static-tools.md)       | M17           | Done   | Format, lint and typecheck on Bun; unused packages removed                        |
+| M19 | [PostgreSQL 18](./milestones/M19-postgres-18.md)               | M18           | Done   | Tests, development and production on PostgreSQL 18                                |
 
 ### Dependency graph
 
 ```
 M00 → M01 ─┬→ M02 → M03 ─┬→ M04 → M05 → M06 ─┐
-           │             │                    ├→ M09 → M10 → M11 → M12 → M13 → M14 → M15 → M16 → M17 → M18
+           │             │                    ├→ M09 → M10 → M11 → M12 → M13 → M14 → M15 → M16 → M17 → M18 → M19
            └→ M07 ───────┴→ M08 ──────────────┘
 ```
 
 - M07 can run in parallel with M02–M06.
 - Docs grow in every milestone; M15 finalizes them.
-- ADR numbers follow the order decisions are made (0001 in M01, 0015 in M14, 0016 in M15/M16, 0023 in M17, 0024 in M18); see [adr/README.md](./adr/README.md).
+- ADR numbers follow the order decisions are made (0001 in M01, 0015 in M14, 0016 in M15/M16, 0023 in M17, 0024 in M18, 0025 in M19); see [adr/README.md](./adr/README.md).
 
 ## 5. Milestone file template
 
