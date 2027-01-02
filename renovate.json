@@ -25,7 +25,7 @@
       "allowedVersions": "<12.0.0"
     },
     {
-      "description": "PGlite 0.6 is PostgreSQL 19; drop when compose moves to it.",
+      "description": "PGlite 0.6 is PostgreSQL 19; stay on 0.5 while compose runs 18.",
       "matchPackageNames": ["@electric-sql/pglite"],
       "allowedVersions": "<0.6.0"
     },
@@ -48,7 +48,7 @@
       "description": "A Postgres major needs a data migration.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
-      "allowedVersions": "<18"
+      "allowedVersions": "<19"
     },
     {
       "description": "A MongoDB upgrade needs a planned data migration.",
