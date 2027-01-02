@@ -76,7 +76,7 @@ bash scripts/live-check/modules-postgres.sh no-auth
 
 - All ACs were checked locally on Windows. A fresh volume reports 18.7, data survives `down` and `up`, and a 17 dump restores on 18 with the same owners.
 - `test`, `test:e2e` (59), `test:e2e:web` (14), `test:scripts` (121) and `docker:smoke` pass; on a tree pruned to Postgres so do api and web e2e and the smoke test.
-- `modules-postgres.sh` uses `HEAD`, so it runs after the commit. The CI matrix has not run yet.
+- `modules-postgres.sh` uses `HEAD`, so it ran after the commit: `auth` and `no-auth` pass.
 
 ## Definition of Done
 
