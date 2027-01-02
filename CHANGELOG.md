@@ -15,6 +15,34 @@ Entries before 0.14.0 under `Added`, `Changed` or `Fixed` predate the categories
 
 ## [Unreleased]
 
+### Architecture
+
+- **2027-01-01 20:15 — `eb0017c`: PostgreSQL 18 (M19)** ([ADR-0025](docs/adr/0025-postgres-18.md), [M19](docs/milestones/M19-postgres-18.md), #84) — `compose.dev.yaml` and `compose.yaml` move from 17 to 18, and the data volume mounts at `/var/lib/postgresql`. **Breaking:** a 17 volume does not start on 18. **Upgrade:** for development use `-f compose.dev.yaml`, for the prod-like stack `-f compose.yaml`.
+  - To keep the data, dump **before** you pull this change:
+
+    ```bash
+    docker compose -f compose.dev.yaml up -d --wait postgres
+    docker compose -f compose.dev.yaml exec postgres pg_dump -U postgres -d app -Fc -f /tmp/app.dump
+    docker compose -f compose.dev.yaml cp postgres:/tmp/app.dump ./app.dump
+    ```
+
+  - Remove the old volume (this deletes its data). `docker volume ls` shows its name, `<project>_postgres-data`:
+
+    ```bash
+    docker compose -f compose.dev.yaml down
+    docker volume rm <project>_postgres-data
+    ```
+
+  - Pull the change, then start 18. To restore, wait until `pg_isready -h 127.0.0.1` succeeds inside the container, then:
+
+    ```bash
+    docker compose -f compose.dev.yaml up -d --wait postgres
+    docker compose -f compose.dev.yaml cp ./app.dump postgres:/tmp/app.dump
+    docker compose -f compose.dev.yaml exec postgres pg_restore -U postgres -d app --exit-on-error /tmp/app.dump
+    ```
+
+    The dump covers the `app` database only. In Git Bash, set `MSYS_NO_PATHCONV=1` first.
+
 ## [1.4.2] - 2026-12-31
 
 _Driver-import lint rule covers dynamic imports._
