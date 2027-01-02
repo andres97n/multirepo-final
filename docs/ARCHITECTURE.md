@@ -64,9 +64,9 @@ Principles of the base:
 
 <!-- @module:db-postgres -->
 
-| Area | Choice                        |
-| ---- | ----------------------------- |
-| Data | Drizzle + pg; PGlite in tests |
+| Area | Choice                                         |
+| ---- | ---------------------------------------------- |
+| Data | Drizzle + pg on PostgreSQL 18; PGlite in tests |
 
 <!-- @end-module:db-postgres -->
 
